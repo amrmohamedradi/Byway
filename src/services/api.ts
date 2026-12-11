@@ -2,6 +2,7 @@ import toast from 'react-hot-toast';
 import type { Category, Course, Instructor } from '../context/appTypes';
 import {
   API_BASE_URL,
+  clearToken,
   getRefreshToken,
   getStoredSession,
   getToken,
@@ -49,13 +50,16 @@ interface InstructorDto {
   imagePath: string | null;
 }
 
-interface CartDto {
-  courses: Array<{
-    courseId: string;
-    description: string;
-    price: number;
-    imagePath: string | null;
-  }>;
+export interface CartItem {
+  courseId: string;
+  name: string;
+  description: string;
+  price: number;
+  imagePath: string | null;
+}
+
+export interface CartDto {
+  courses: CartItem[];
   subtotal: number;
   tax: number;
   total: number;
@@ -93,7 +97,7 @@ export interface InstructorPayload {
 }
 
 const levelLabels: Record<number, string> = {
-  1: 'All Level',
+  1: 'All Levels',
   2: 'Beginner',
   3: 'Intermediate',
   4: 'Expert',
@@ -158,52 +162,81 @@ const getApiErrorMessage = (body: unknown) => {
 };
 
 const notifyApiError = (message: string) => {
-  toast.error(message);
+  // Same id => repeated failures (e.g. several parallel requests) show one toast, not five.
+  toast.error(message, { id: message });
 };
 
-const request = async <T>(path: string, options: RequestInit = {}, retry = true): Promise<T> => {
-  let response: Response;
+export const SESSION_EXPIRED_EVENT = 'byway:session-expired';
 
+/**
+ * Single-flight token refresh.
+ *
+ * Refresh tokens are one-time use (the API rotates them). Before this, every request that
+ * got a 401 started its own refresh with the SAME refresh token: the first one won, all the
+ * others were rejected, and the user was effectively logged out at random when a page fired
+ * several requests at once. Now all concurrent 401s await one shared refresh promise.
+ */
+let refreshInFlight: Promise<boolean> | null = null;
 
-  if (!API_BASE_URL || API_BASE_URL.trim().length === 0) {
-    const message = 'API service is not properly configured. The backend API URL (VITE_API_BASE_URL) is missing. ' +
-      'Please ensure the environment variable is set in your deployment.';
-    notifyApiError(message);
-    throw new Error(message);
+const refreshSession = (): Promise<boolean> => {
+  if (!refreshInFlight) {
+    refreshInFlight = (async () => {
+      const session = getStoredSession();
+      const refreshToken = getRefreshToken();
+      if (!session?.user.email || !refreshToken) return false;
+      try {
+        const next = await refreshRequest(session.user.email, refreshToken);
+        saveToken(next.token);
+        saveRefreshToken(next.refreshToken);
+        return true;
+      } catch {
+        return false;
+      }
+    })().finally(() => {
+      refreshInFlight = null;
+    });
   }
+  return refreshInFlight;
+};
 
-  const requestUrl = `${API_BASE_URL}${path}`;
+interface RequestOptions extends RequestInit {
+  /** Don't toast on failure (caller handles/ignores the error). */
+  silent?: boolean;
+}
 
+const request = async <T>(path: string, options: RequestOptions = {}, retry = true): Promise<T> => {
+  const { silent, ...init } = options;
+  const fail = (message: string): never => {
+    if (!silent) notifyApiError(message);
+    throw new Error(message);
+  };
+
+  let response: Response;
   try {
-    response = await fetch(requestUrl, {
-      ...options,
-      headers: buildHeaders(options),
+    response = await fetch(`${API_BASE_URL}${path}`, {
+      ...init,
+      headers: buildHeaders(init),
     });
   } catch {
-    const message = 'Unable to reach the API server. Check the API URL, CORS, or dev proxy configuration.';
-    notifyApiError(message);
-    throw new Error(message);
+    return fail('Unable to reach the server. Please check your connection and try again.');
   }
 
-  if (response.status === 401 && retry) {
-    const session = getStoredSession();
-    const refreshToken = getRefreshToken();
-
-    if (session?.user.email && refreshToken) {
-      const nextSession = await refreshRequest(session.user.email, refreshToken);
-      saveToken(nextSession.token);
-      saveRefreshToken(nextSession.refreshToken);
+  if (response.status === 401 && retry && getToken()) {
+    if (await refreshSession()) {
       return request<T>(path, options, false);
     }
+    // Refresh failed: the session is really over. Tell the app so it can log the user out
+    // instead of leaving a "logged in" UI where every action fails.
+    clearToken();
+    window.dispatchEvent(new Event(SESSION_EXPIRED_EVENT));
+    return fail('Your session has expired. Please sign in again.');
   }
 
   const body = await readJson(response);
   const envelope = body as ApiEnvelope<T> | null;
 
   if (!response.ok || envelope?.success === false) {
-    const message = getApiErrorMessage(body) ?? envelope?.message ?? 'The API request failed.';
-    notifyApiError(message);
-    throw new Error(message);
+    return fail(getApiErrorMessage(body) ?? envelope?.message ?? 'Something went wrong. Please try again.');
   }
 
   return envelope?.data as T;
@@ -217,7 +250,7 @@ const courseFromDto = (dto: CourseDto, categories: Category[] = []): Course => {
     title: dto.name,
     category: category?.name ?? dto.categoryId,
     categoryId: dto.categoryId,
-    level: levelLabels[dto.level] ?? 'All Level',
+    level: levelLabels[dto.level] ?? 'All Levels',
     levelValue: dto.level,
     instructorId: dto.instructorId,
     cost: dto.price,
@@ -246,19 +279,40 @@ const instructorFromDto = (dto: InstructorDto): Instructor => ({
   image: dto.imagePath || fallbackInstructorImage,
 });
 
-export const getCategories = () => request<Category[]>('/api/Category');
+// Categories are needed to label every course list, so they used to be re-fetched by
+// getCourses, getCourse, getSimilarCourses and getTopCourses on every call. Cache them
+// briefly and share the in-flight request.
+const CATEGORY_TTL_MS = 60_000;
+let categoryCache: { at: number; promise: Promise<Category[]> } | null = null;
 
-export const createCategory = (payload: CategoryPayload) => request<Category>('/api/Category', {
+const invalidateCategories = () => {
+  categoryCache = null;
+};
+
+export const getCategories = (): Promise<Category[]> => {
+  if (categoryCache && Date.now() - categoryCache.at < CATEGORY_TTL_MS) {
+    return categoryCache.promise;
+  }
+  const promise = request<Category[]>('/api/Category', { silent: true });
+  categoryCache = { at: Date.now(), promise };
+  promise.catch(invalidateCategories);
+  return promise;
+};
+
+const categoriesOrEmpty = () => getCategories().catch((): Category[] => []);
+
+export const createCategory = (payload: CategoryPayload) => request<string>('/api/Category', {
   method: 'POST',
   body: JSON.stringify(payload),
-});
+}).finally(invalidateCategories);
 
 export const updateCategory = (id: string, payload: CategoryPayload) => request<null>(`/api/Category/${id}`, {
   method: 'PUT',
   body: JSON.stringify(payload),
-});
+}).finally(invalidateCategories);
 
-export const deleteCategory = (id: string) => request<null>(`/api/Category/${id}`, { method: 'DELETE' });
+export const deleteCategory = (id: string) => request<null>(`/api/Category/${id}`, { method: 'DELETE' })
+  .finally(invalidateCategories);
 
 export const getCourses = async (params: { pageNumber?: number; pageSize?: number; search?: string } = {}) => {
   const query = new URLSearchParams({
@@ -271,7 +325,7 @@ export const getCourses = async (params: { pageNumber?: number; pageSize?: numbe
   }
 
   const [categories, page] = await Promise.all([
-    getCategories().catch(() => []),
+    categoriesOrEmpty(),
     request<PaginatedResponse<CourseDto>>(`/api/Course?${query.toString()}`),
   ]);
 
@@ -283,7 +337,7 @@ export const getCourses = async (params: { pageNumber?: number; pageSize?: numbe
 
 export const getCourse = async (id: string) => {
   const [categories, course] = await Promise.all([
-    getCategories().catch(() => []),
+    categoriesOrEmpty(),
     request<CourseDto>(`/api/Course/${id}`),
   ]);
 
@@ -291,8 +345,10 @@ export const getCourse = async (id: string) => {
 };
 
 export const getSimilarCourses = async (id: string) => {
-  const categories = await getCategories().catch(() => []);
-  const courses = await request<CourseDto[]>(`/api/GetSimilarCourses/${id}/similar`);
+  const [categories, courses] = await Promise.all([
+    categoriesOrEmpty(),
+    request<CourseDto[]>(`/api/GetSimilarCourses/${id}/similar`, { silent: true }),
+  ]);
   return courses.map((course) => courseFromDto(course, categories));
 };
 
@@ -309,19 +365,21 @@ export const updateCourse = (id: string, payload: CoursePayload) => request<null
 export const deleteCourse = (id: string) => request<null>(`/api/Course/${id}`, { method: 'DELETE' });
 
 export const getTopCourses = async () => {
-  const categories = await getCategories().catch(() => []);
-  const courses = await request<CourseDto[]>('/api/Home/top-courses');
+  const [categories, courses] = await Promise.all([
+    categoriesOrEmpty(),
+    request<CourseDto[]>('/api/Home/top-courses', { silent: true }),
+  ]);
   return courses.map((course) => courseFromDto(course, categories));
 };
 
 export const getTopCategories = () => request<Category[]>('/api/Home/top-Categories');
 
 export const getTopInstructors = async () => {
-  const instructors = await request<InstructorDto[]>('/api/Home/top-Instructor');
+  const instructors = await request<InstructorDto[]>('/api/Home/top-Instructor', { silent: true });
   return instructors.map(instructorFromDto);
 };
 
-export const getInstructors = async (params: { pageNumber?: number; pageSize?: number; search?: string } = {}) => {
+export const getInstructors = async (params: { pageNumber?: number; pageSize?: number; search?: string; silent?: boolean } = {}) => {
   const query = new URLSearchParams({
     pageNumber: String(params.pageNumber ?? 1),
     pageSize: String(params.pageSize ?? 50),
@@ -331,7 +389,7 @@ export const getInstructors = async (params: { pageNumber?: number; pageSize?: n
     query.set('search', params.search);
   }
 
-  const page = await request<PaginatedResponse<InstructorDto>>(`/api/Instructor?${query.toString()}`);
+  const page = await request<PaginatedResponse<InstructorDto>>(`/api/Instructor?${query.toString()}`, { silent: params.silent });
 
   return {
     ...page,
@@ -353,7 +411,7 @@ export const deleteInstructor = (id: string) => request<null>(`/api/Instructor/$
 
 export const getDashboardStats = () => request<DashboardStats>('/api/DashBoard');
 
-export const getCart = () => request<CartDto>('/api/Cart');
+export const getCart = () => request<CartDto>('/api/Cart', { silent: true });
 
 export const addCartItem = (courseId: string) => request<null>(`/api/Cart/${courseId}`, { method: 'POST' });
 

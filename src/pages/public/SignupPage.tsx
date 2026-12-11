@@ -1,260 +1,114 @@
 import React, { useState } from 'react';
-import { useNavigate, Link } from 'react-router-dom';
+import { Link, useLocation, useNavigate } from 'react-router-dom';
 import { useForm } from 'react-hook-form';
 import { zodResolver } from '@hookform/resolvers/zod';
 import * as z from 'zod';
+import { Check, Eye, EyeOff, Loader2 } from 'lucide-react';
 import { useApp } from '../../context/useApp';
-import { ArrowRight } from 'lucide-react';
 import { GoogleLoginButton } from '../../components/auth/GoogleLoginButton';
 import { FacebookLoginButton } from '../../components/auth/FacebookLoginButton';
+import { AuthShell, OrDivider } from '../../components/auth/AuthShell';
+
+// Mirrors the API's Identity password policy (8+ chars, upper, lower, digit, symbol).
+// The old 6-char rule let users submit passwords the server always rejected.
+const passwordRules = [
+  { label: 'At least 8 characters', test: (v: string) => v.length >= 8 },
+  { label: 'Upper & lower case letters', test: (v: string) => /[a-z]/.test(v) && /[A-Z]/.test(v) },
+  { label: 'A number', test: (v: string) => /\d/.test(v) },
+  { label: 'A symbol (e.g. ! @ #)', test: (v: string) => /[^a-zA-Z0-9]/.test(v) },
+];
 
 const signupSchema = z.object({
-  firstName: z.string().min(1, 'First name is required'),
-  lastName: z.string().min(1, 'Last name is required'),
-  username: z.string().min(3, 'Username must be at least 3 characters'),
-  email: z.string().email('Please enter a valid email address'),
-  password: z.string().min(6, 'Password must be at least 6 characters long'),
-  confirmPassword: z.string().min(6, 'Please confirm your password'),
-}).refine((data) => data.password === data.confirmPassword, {
-  message: "Passwords don't match",
-  path: ["confirmPassword"],
+  firstName: z.string().trim().min(1, 'First name is required').max(100),
+  lastName: z.string().trim().min(1, 'Last name is required').max(100),
+  email: z.string().trim().email('Enter a valid email address'),
+  password: z.string().refine((v) => passwordRules.every((r) => r.test(v)), 'Password does not meet the requirements'),
 });
-
-type SignupFormValues = z.infer<typeof signupSchema>;
+type SignupValues = z.infer<typeof signupSchema>;
 
 export const SignupPage: React.FC = () => {
   const { registerUser } = useApp();
   const navigate = useNavigate();
+  const location = useLocation();
+  const from = (location.state as { from?: string } | null)?.from;
   const [authError, setAuthError] = useState<string | null>(null);
+  const [showPassword, setShowPassword] = useState(false);
 
-  const {
-    register,
-    handleSubmit,
-    formState: { errors, isSubmitting },
-  } = useForm<SignupFormValues>({
+  const { register, handleSubmit, watch, formState: { errors, isSubmitting } } = useForm<SignupValues>({
     resolver: zodResolver(signupSchema),
-    defaultValues: {
-      firstName: '',
-      lastName: '',
-      username: '',
-      email: '',
-      password: '',
-      confirmPassword: '',
-    }
+    defaultValues: { firstName: '', lastName: '', email: '', password: '' },
   });
+  const password = watch('password');
 
-  const onSubmit = async (data: SignupFormValues) => {
+  const onSubmit = async (data: SignupValues) => {
     setAuthError(null);
-
     try {
-      const user = await registerUser({
-        firstName: data.firstName,
-        lastName: data.lastName,
-        username: data.username,
-        email: data.email,
-        password: data.password,
-      });
-
-      navigate(user.role === 'admin' ? '/admin/dashboard' : '/');
+      await registerUser({ ...data, username: data.email });
+      navigate(from ?? '/', { replace: true });
     } catch (error) {
       setAuthError(error instanceof Error ? error.message : 'Unable to create account.');
     }
   };
 
-  return (
-    <div className="flex min-h-[calc(100vh-4rem)] bg-white overflow-hidden font-sans">
-
-
-      <div className="hidden lg:block lg:w-1/2 relative">
-        <img
-          src="https://images.unsplash.com/photo-1516321318423-f06f85e504b3?w=1000&auto=format&fit=crop&q=80"
-          alt="Clean desk space with notebook"
-          className="absolute inset-0 w-full h-full object-cover"
-        />
-        <div className="absolute inset-0 bg-slate-900/5 mix-blend-multiply" />
-      </div>
-
-
-      <div className="w-full lg:w-1/2 flex flex-col justify-center px-6 sm:px-12 lg:px-20 xl:px-28 py-12">
-        <div className="max-w-md w-full mx-auto space-y-8">
-          <div className="text-left">
-            <h2 className="text-3xl font-extrabold text-slate-900 tracking-tight">
-              Create Your Account
-            </h2>
-          </div>
-
-          <form onSubmit={handleSubmit(onSubmit)} className="space-y-4 text-left">
-            {authError && (
-              <p className="rounded-md border border-red-200 bg-red-50 px-3 py-2 text-sm font-medium text-red-700">
-                {authError}
-              </p>
-            )}
-
-
-            <div>
-              <label className="block text-sm font-semibold text-slate-800 mb-1.5">
-                Full Name
-              </label>
-              <div className="grid grid-cols-2 gap-3">
-                <div className="space-y-1">
-                  <input
-                    type="text"
-                    placeholder="First Name"
-                    {...register('firstName')}
-                    className={`block w-full px-4 py-2.5 border rounded-lg focus:outline-none focus:ring-2 transition-all ${
-                      errors.firstName
-                        ? 'border-red-300 focus:ring-red-200 focus:border-red-500'
-                        : 'border-slate-300 focus:ring-blue-100 focus:border-blue-500'
-                    }`}
-                  />
-                  {errors.firstName && (
-                    <p className="text-[10px] text-red-500 font-medium">{errors.firstName.message}</p>
-                  )}
-                </div>
-                <div className="space-y-1">
-                  <input
-                    type="text"
-                    placeholder="Last Name"
-                    {...register('lastName')}
-                    className={`block w-full px-4 py-2.5 border rounded-lg focus:outline-none focus:ring-2 transition-all ${
-                      errors.lastName
-                        ? 'border-red-300 focus:ring-red-200 focus:border-red-500'
-                        : 'border-slate-300 focus:ring-blue-100 focus:border-blue-500'
-                    }`}
-                  />
-                  {errors.lastName && (
-                    <p className="text-[10px] text-red-500 font-medium">{errors.lastName.message}</p>
-                  )}
-                </div>
-              </div>
-            </div>
-
-
-            <div className="space-y-1.5">
-              <label htmlFor="username" className="block text-sm font-semibold text-slate-800">
-                Username
-              </label>
-              <input
-                id="username"
-                type="text"
-                placeholder="Username"
-                {...register('username')}
-                className={`block w-full px-4 py-2.5 border rounded-lg focus:outline-none focus:ring-2 transition-all ${
-                  errors.username
-                    ? 'border-red-300 focus:ring-red-200 focus:border-red-500'
-                    : 'border-slate-300 focus:ring-blue-100 focus:border-blue-500'
-                }`}
-              />
-              {errors.username && (
-                <p className="text-xs text-red-500 font-medium">{errors.username.message}</p>
-              )}
-            </div>
-
-
-            <div className="space-y-1.5">
-              <label htmlFor="email" className="block text-sm font-semibold text-slate-800">
-                Email
-              </label>
-              <input
-                id="email"
-                type="email"
-                placeholder="Email ID"
-                {...register('email')}
-                className={`block w-full px-4 py-2.5 border rounded-lg focus:outline-none focus:ring-2 transition-all ${
-                  errors.email
-                    ? 'border-red-300 focus:ring-red-200 focus:border-red-500'
-                    : 'border-slate-300 focus:ring-blue-100 focus:border-blue-500'
-                }`}
-              />
-              {errors.email && (
-                <p className="text-xs text-red-500 font-medium">{errors.email.message}</p>
-              )}
-            </div>
-
-
-            <div className="grid grid-cols-2 gap-3">
-
-              <div className="space-y-1.5">
-                <label htmlFor="password" className="block text-sm font-semibold text-slate-800">
-                  Password
-                </label>
-                <input
-                  id="password"
-                  type="password"
-                  placeholder="Enter Password"
-                  {...register('password')}
-                  className={`block w-full px-4 py-2.5 border rounded-lg focus:outline-none focus:ring-2 transition-all ${
-                    errors.password
-                      ? 'border-red-300 focus:ring-red-200 focus:border-red-500'
-                      : 'border-slate-300 focus:ring-blue-100 focus:border-blue-500'
-                  }`}
-                />
-                {errors.password && (
-                  <p className="text-[10px] text-red-500 font-medium">{errors.password.message}</p>
-                )}
-              </div>
-
-
-              <div className="space-y-1.5">
-                <label htmlFor="confirmPassword" className="block text-sm font-semibold text-slate-800">
-                  Confirm Password
-                </label>
-                <input
-                  id="confirmPassword"
-                  type="password"
-                  placeholder="Confirm Password"
-                  {...register('confirmPassword')}
-                  className={`block w-full px-4 py-2.5 border rounded-lg focus:outline-none focus:ring-2 transition-all ${
-                    errors.confirmPassword
-                      ? 'border-red-300 focus:ring-red-200 focus:border-red-500'
-                      : 'border-slate-300 focus:ring-blue-100 focus:border-blue-500'
-                  }`}
-                />
-                {errors.confirmPassword && (
-                  <p className="text-[10px] text-red-500 font-medium">{errors.confirmPassword.message}</p>
-                )}
-              </div>
-            </div>
-
-
-            <div className="pt-2">
-              <button
-                type="submit"
-                disabled={isSubmitting}
-                className="w-full flex items-center justify-center gap-2 py-3 px-4 border border-transparent rounded-lg text-sm font-semibold text-white bg-slate-950 hover:bg-slate-800 focus:outline-none focus:ring-2 focus:ring-offset-2 focus:ring-slate-900 transition-colors shadow-md disabled:opacity-50"
-              >
-                {isSubmitting ? 'Creating account...' : 'Create Account'}
-                <ArrowRight className="w-4 h-4" />
-              </button>
-            </div>
-          </form>
-
-
-          <div className="space-y-6">
-            <div className="relative">
-              <div className="absolute inset-0 flex items-center" aria-hidden="true">
-                <div className="w-full border-t border-slate-200" />
-              </div>
-              <div className="relative flex justify-center text-xs font-medium uppercase">
-                <span className="bg-white px-3 text-slate-400">Sign up with</span>
-              </div>
-            </div>
-
-            <div className="grid grid-cols-2 gap-3">
-              <FacebookLoginButton mode="signup" />
-              <GoogleLoginButton mode="signup" />
-            </div>
-
-            <p className="text-center text-xs text-slate-400">
-              Already have an account?{' '}
-              <Link to="/login" className="font-semibold text-blue-600 hover:underline">
-                Log In
-              </Link>
-            </p>
-          </div>
-        </div>
-      </div>
+  const field = (id: keyof SignupValues, label: string, type = 'text', autoComplete?: string) => (
+    <div>
+      <label htmlFor={id} className="field-label">{label}</label>
+      <input id={id} type={type} autoComplete={autoComplete} aria-invalid={Boolean(errors[id])} aria-describedby={errors[id] ? `${id}-error` : undefined}
+        className={`input ${errors[id] ? 'input-error' : ''}`} {...register(id)} />
+      {errors[id] && <p id={`${id}-error`} className="field-error">{errors[id]?.message}</p>}
     </div>
   );
-};
 
+  return (
+    <AuthShell
+      title="Create your account"
+      subtitle={<>Already have one? <Link to="/login" state={location.state} className="font-semibold text-brand-700 hover:underline">Log in</Link></>}
+    >
+      <form onSubmit={handleSubmit(onSubmit)} noValidate className="space-y-5">
+        {authError && <p role="alert" className="rounded-xl border border-red-200 bg-red-50 px-4 py-3 text-sm font-medium text-red-700">{authError}</p>}
+
+        <div className="grid gap-4 sm:grid-cols-2">
+          {field('firstName', 'First name', 'text', 'given-name')}
+          {field('lastName', 'Last name', 'text', 'family-name')}
+        </div>
+        {field('email', 'Email', 'email', 'email')}
+
+        <div>
+          <label htmlFor="password" className="field-label">Password</label>
+          <div className="relative">
+            <input id="password" type={showPassword ? 'text' : 'password'} autoComplete="new-password" aria-invalid={Boolean(errors.password)}
+              aria-describedby="password-rules" className={`input pr-12 ${errors.password ? 'input-error' : ''}`} {...register('password')} />
+            <button type="button" onClick={() => setShowPassword((v) => !v)} aria-label={showPassword ? 'Hide password' : 'Show password'}
+              className="absolute right-1.5 top-1/2 grid h-9 w-9 -translate-y-1/2 place-items-center rounded-lg text-ink-400 hover:bg-ink-100 hover:text-ink-700">
+              {showPassword ? <EyeOff className="h-4 w-4" /> : <Eye className="h-4 w-4" />}
+            </button>
+          </div>
+          <ul id="password-rules" className="mt-3 grid gap-1.5 sm:grid-cols-2">
+            {passwordRules.map((rule) => {
+              const ok = rule.test(password);
+              return (
+                <li key={rule.label} className={`flex items-center gap-2 text-[13px] transition-colors duration-150 ${ok ? 'text-emerald-700' : errors.password ? 'text-red-600' : 'text-ink-500'}`}>
+                  <span className={`grid h-4 w-4 place-items-center rounded-full transition-colors duration-150 ${ok ? 'bg-emerald-500 text-white' : 'bg-ink-200'}`}>
+                    {ok && <Check className="h-3 w-3" strokeWidth={3} aria-hidden="true" />}
+                  </span>
+                  {rule.label}
+                </li>
+              );
+            })}
+          </ul>
+        </div>
+
+        <button type="submit" disabled={isSubmitting} className="btn btn-primary btn-lg w-full">
+          {isSubmitting && <Loader2 className="h-4 w-4 animate-spin" aria-hidden="true" />}
+          {isSubmitting ? 'Creating account…' : 'Create account'}
+        </button>
+      </form>
+
+      <OrDivider label="or sign up with" />
+      <div className="grid grid-cols-2 gap-3">
+        <GoogleLoginButton mode="signup" />
+        <FacebookLoginButton mode="signup" />
+      </div>
+    </AuthShell>
+  );
+};
