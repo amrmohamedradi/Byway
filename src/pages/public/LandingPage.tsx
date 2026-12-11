@@ -81,22 +81,21 @@ export const LandingPage: React.FC = () => {
               )}
             </div>
 
-            <dl className="mt-12 flex flex-wrap gap-x-10 gap-y-4">
+            <ul className="mt-12 flex flex-wrap gap-x-10 gap-y-4" aria-label="Platform stats">
               {stats.map(({ icon: Icon, value, label }) => (
-                <div key={label} className="flex items-center gap-3">
+                <li key={label} className="flex items-center gap-3">
                   <span className="grid h-10 w-10 place-items-center rounded-xl bg-ink-100 text-ink-700" aria-hidden="true">
                     <Icon className="h-5 w-5" />
                   </span>
                   <div>
-                    <dt className="sr-only">{label}</dt>
-                    <dd className="font-display text-xl font-extrabold leading-none text-ink-950">
+                    <p className="font-display text-xl font-extrabold leading-none text-ink-950">
                       {loading ? '—' : value.toLocaleString()}
-                    </dd>
-                    <dd className="mt-1 text-[13px] text-ink-500">{label}</dd>
+                    </p>
+                    <p className="mt-1 text-[13px] text-ink-600">{label}</p>
                   </div>
-                </div>
+                </li>
               ))}
-            </dl>
+            </ul>
           </div>
 
           {/* Featured course "stack" built from real data */}
@@ -118,7 +117,7 @@ export const LandingPage: React.FC = () => {
                         </span>
                       )}
                     </div>
-                    <h3 className="mt-3 line-clamp-2 text-xl font-bold">{heroCourse.title}</h3>
+                    <p className="mt-3 line-clamp-2 font-display text-xl font-bold text-ink-950">{heroCourse.title}</p>
                     <div className="mt-4 flex items-center justify-between">
                       <span className="text-sm text-ink-500">{heroCourse.category}</span>
                       <span className="font-display text-lg font-extrabold">{formatPrice(heroCourse.cost)}</span>

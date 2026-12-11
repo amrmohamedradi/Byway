@@ -86,7 +86,7 @@ export const AdminCategories: React.FC = () => {
       <div className="flex items-center justify-between gap-4">
         <div>
           <h2 className="text-2xl font-extrabold text-ink-900 tracking-tight">Categories</h2>
-          <p className="text-sm font-medium text-ink-400">Manage the course taxonomy used by the public catalog.</p>
+          <p className="text-sm font-medium text-ink-500">Manage the course taxonomy used by the public catalog.</p>
         </div>
         <button
           onClick={openCreate}
@@ -111,7 +111,7 @@ export const AdminCategories: React.FC = () => {
               <tr key={category.id} className="hover:bg-ink-50">
                 <td className="px-5 py-4">
                   <div className="flex items-center gap-3">
-                    <div className="flex h-10 w-10 items-center justify-center overflow-hidden rounded-lg bg-ink-100 text-ink-400">
+                    <div className="flex h-10 w-10 items-center justify-center overflow-hidden rounded-lg bg-ink-100 text-ink-500">
                       {category.imagePath ? (
                         <img src={category.imagePath} alt="" className="h-full w-full object-cover" />
                       ) : (
@@ -148,7 +148,7 @@ export const AdminCategories: React.FC = () => {
         </table>
 
         {categories.length === 0 && (
-          <div className="p-10 text-center text-sm font-medium text-ink-400">
+          <div className="p-10 text-center text-sm font-medium text-ink-500">
             No categories returned by the API yet.
           </div>
         )}
@@ -161,7 +161,7 @@ export const AdminCategories: React.FC = () => {
               <h3 className="text-lg font-bold text-ink-900">
                 {selectedCategory ? 'Edit Category' : 'Add Category'}
               </h3>
-              <button onClick={() => setModalOpen(false)} className="rounded-full p-1.5 text-ink-400 hover:bg-ink-100">
+              <button onClick={() => setModalOpen(false)} className="rounded-full p-1.5 text-ink-500 hover:bg-ink-100">
                 <X className="h-5 w-5" />
               </button>
             </div>

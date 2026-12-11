@@ -71,7 +71,7 @@ export const ShoppingCartPage: React.FC = () => {
               const instructor = course && instructors.find((i) => i.id === course.instructorId);
               return (
                 <li key={item.courseId} className="card flex gap-4 p-3 sm:p-4 animate-fade-up">
-                  <Link to={`/courses/${item.courseId}`} className="w-28 shrink-0 overflow-hidden rounded-xl bg-ink-100 sm:w-40">
+                  <Link to={`/courses/${item.courseId}`} tabIndex={-1} aria-hidden="true" className="w-28 shrink-0 overflow-hidden rounded-xl bg-ink-100 sm:w-40">
                     <img src={item.imagePath || course?.image} alt="" className="aspect-[16/10] h-full w-full object-cover" />
                   </Link>
                   <div className="flex min-w-0 flex-1 flex-col">

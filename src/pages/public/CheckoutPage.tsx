@@ -41,7 +41,7 @@ const Field: React.FC<{ id: string; label: string; error?: string; children: Rea
       'aria-describedby': error ? `${id}-error` : undefined,
       className: `input ${error ? 'input-error' : ''}`,
     })}
-    {error && <p id={`${id}-error`} className="field-error">{error}</p>}
+    {error && <p id={`${id}-error`} className="field-error" role="alert">{error}</p>}
   </div>
 );
 

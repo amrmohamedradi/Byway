@@ -42,7 +42,7 @@ export const DeleteModal: React.FC<DeleteModalProps> = ({
       <div className="bg-white rounded-2xl max-w-sm w-full p-6 shadow-2xl relative flex flex-col items-center text-center animate-zoom-in">
         <button
           onClick={onClose}
-          className="absolute top-4 right-4 text-ink-400 hover:text-ink-600 transition-colors"
+          className="absolute top-4 right-4 text-ink-500 hover:text-ink-600 transition-colors"
         >
           <X className="w-5 h-5" />
         </button>
