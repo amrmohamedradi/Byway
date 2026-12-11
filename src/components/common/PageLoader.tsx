@@ -51,7 +51,7 @@ export const PageLoader: React.FC<{ message?: string }> = ({
       </div>
 
       <div className="flex flex-col items-center gap-3">
-        <p className="text-sm font-semibold text-slate-500 tracking-wide">{message}</p>
+        <p className="text-sm font-semibold text-ink-500 tracking-wide">{message}</p>
 
         <div className="flex items-center gap-1.5" aria-hidden="true">
           {[0, 1, 2].map((i) => (

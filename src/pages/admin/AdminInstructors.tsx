@@ -129,13 +129,13 @@ export const AdminInstructors: React.FC = () => {
     <div className="space-y-6 text-left font-sans">
 
 
-      <div className="bg-white border border-slate-200 rounded-2xl p-6 shadow-sm">
+      <div className="bg-white border border-ink-200 rounded-2xl p-6 shadow-sm">
 
 
         <div className="flex flex-col sm:flex-row items-stretch sm:items-center justify-between gap-4 mb-6">
           <div className="flex items-center gap-3">
-            <h2 className="text-xl font-bold text-slate-800">Instructors</h2>
-            <span className="bg-slate-100 text-slate-500 text-xs font-bold px-2.5 py-1 rounded-md">
+            <h2 className="text-xl font-bold text-ink-800">Instructors</h2>
+            <span className="bg-ink-100 text-ink-500 text-xs font-bold px-2.5 py-1 rounded-lg">
               {instructors.length}
             </span>
           </div>
@@ -144,7 +144,7 @@ export const AdminInstructors: React.FC = () => {
 
             <button
               onClick={handleOpenAddModal}
-              className="flex items-center justify-center gap-2 px-4 py-2.5 rounded-lg bg-slate-950 hover:bg-slate-800 text-white text-xs font-bold shadow-md transition-colors"
+              className="flex items-center justify-center gap-2 px-4 py-2.5 rounded-lg bg-ink-950 hover:bg-ink-800 text-white text-xs font-bold shadow-md transition-colors"
             >
               <Plus className="w-4 h-4" />
               Add Instructor
@@ -153,28 +153,28 @@ export const AdminInstructors: React.FC = () => {
 
             <div className="relative max-w-xs flex-1">
               <div className="absolute inset-y-0 left-0 pl-3 flex items-center pointer-events-none">
-                <Search className="w-4 h-4 text-slate-400" />
+                <Search className="w-4 h-4 text-ink-400" />
               </div>
               <input
                 type="text"
                 placeholder="Search for Instructors"
                 value={searchQuery}
                 onChange={(e) => setSearchQuery(e.target.value)}
-                className="block w-full pl-9 pr-3 py-2.5 border border-slate-300 rounded-lg text-xs leading-5 bg-white placeholder-slate-400 focus:outline-none focus:ring-1 focus:ring-blue-500 focus:border-blue-500"
+                className="block w-full pl-9 pr-3 py-2.5 border border-ink-300 rounded-lg text-xs leading-5 bg-white placeholder-ink-400 focus:outline-none focus:ring-1 focus:ring-brand-500 focus:border-brand-500"
               />
             </div>
 
 
-            <button className="p-2.5 border border-slate-200 bg-white hover:bg-slate-50 rounded-lg text-slate-500">
+            <button className="p-2.5 border border-ink-200 bg-white hover:bg-ink-50 rounded-lg text-ink-500">
               <SlidersHorizontal className="w-4 h-4" />
             </button>
           </div>
         </div>
 
 
-        <div className="overflow-x-auto border border-slate-200 rounded-xl">
-          <table className="min-w-full divide-y divide-slate-200 bg-white">
-            <thead className="bg-slate-50 text-left text-xs font-semibold text-slate-500 uppercase tracking-wider">
+        <div className="overflow-x-auto border border-ink-200 rounded-xl">
+          <table className="min-w-full divide-y divide-ink-200 bg-white">
+            <thead className="bg-ink-50 text-left text-xs font-semibold text-ink-500 uppercase tracking-wider">
               <tr>
                 <th className="px-6 py-4">Name</th>
                 <th className="px-6 py-4">Job Title</th>
@@ -182,22 +182,22 @@ export const AdminInstructors: React.FC = () => {
                 <th className="px-6 py-4 text-right">Action</th>
               </tr>
             </thead>
-            <tbody className="divide-y divide-slate-200 text-xs font-medium text-slate-700">
+            <tbody className="divide-y divide-ink-200 text-xs font-medium text-ink-700">
               {paginatedInstructors.length > 0 ? (
                 paginatedInstructors.map((inst) => (
-                  <tr key={inst.id} className="hover:bg-slate-50/50 transition-colors">
+                  <tr key={inst.id} className="hover:bg-ink-50/50 transition-colors">
 
                     <td className="px-6 py-4 flex items-center gap-3">
                       <img
                         src={inst.image}
                         alt={inst.name}
-                        className="w-8 h-8 rounded-full object-cover border border-slate-200 flex-shrink-0"
+                        className="w-8 h-8 rounded-full object-cover border border-ink-200 flex-shrink-0"
                       />
-                      <span className="font-bold text-slate-800">{inst.name}</span>
+                      <span className="font-bold text-ink-800">{inst.name}</span>
                     </td>
 
 
-                    <td className="px-6 py-4 text-slate-500">{inst.jobTitle}</td>
+                    <td className="px-6 py-4 text-ink-500">{inst.jobTitle}</td>
 
 
                     <td className="px-6 py-4">
@@ -212,14 +212,14 @@ export const AdminInstructors: React.FC = () => {
                         <button
                           onClick={() => handleOpenViewModal(inst)}
                           title="View Details"
-                          className="p-1.5 rounded-full hover:bg-slate-100 text-blue-500 hover:text-blue-700 transition-colors"
+                          className="p-1.5 rounded-full hover:bg-ink-100 text-brand-500 hover:text-brand-700 transition-colors"
                         >
                           <Eye className="w-4 h-4" />
                         </button>
                         <button
                           onClick={() => handleOpenEditModal(inst)}
                           title="Edit Details"
-                          className="p-1.5 rounded-full hover:bg-slate-100 text-violet-500 hover:text-violet-700 transition-colors"
+                          className="p-1.5 rounded-full hover:bg-ink-100 text-brand-500 hover:text-brand-700 transition-colors"
                         >
                           <Pencil className="w-4 h-4" />
                         </button>
@@ -236,7 +236,7 @@ export const AdminInstructors: React.FC = () => {
                 ))
               ) : (
                 <tr>
-                  <td colSpan={4} className="px-6 py-8 text-center text-slate-400 font-semibold">
+                  <td colSpan={4} className="px-6 py-8 text-center text-ink-400 font-semibold">
                     No instructors found.
                   </td>
                 </tr>
@@ -251,7 +251,7 @@ export const AdminInstructors: React.FC = () => {
             <button
               disabled={currentPage === 1}
               onClick={() => setCurrentPage(currentPage - 1)}
-              className="w-8 h-8 border border-slate-200 rounded flex items-center justify-center hover:bg-slate-50 text-slate-400 disabled:opacity-40 disabled:hover:bg-transparent disabled:cursor-not-allowed"
+              className="w-8 h-8 border border-ink-200 rounded flex items-center justify-center hover:bg-ink-50 text-ink-400 disabled:opacity-40 disabled:hover:bg-transparent disabled:cursor-not-allowed"
             >
               &lt;
             </button>
@@ -261,8 +261,8 @@ export const AdminInstructors: React.FC = () => {
                 onClick={() => setCurrentPage(page)}
                 className={`w-8 h-8 border rounded flex items-center justify-center font-bold text-xs transition-all ${
                   currentPage === page
-                    ? 'border-slate-900 bg-slate-900 text-white'
-                    : 'border-slate-200 text-slate-600 hover:bg-slate-50'
+                    ? 'border-ink-900 bg-ink-900 text-white'
+                    : 'border-ink-200 text-ink-600 hover:bg-ink-50'
                 }`}
               >
                 {page}
@@ -271,7 +271,7 @@ export const AdminInstructors: React.FC = () => {
             <button
               disabled={currentPage === totalPages}
               onClick={() => setCurrentPage(currentPage + 1)}
-              className="w-8 h-8 border border-slate-200 rounded flex items-center justify-center hover:bg-slate-50 text-slate-400 disabled:opacity-40 disabled:hover:bg-transparent disabled:cursor-not-allowed"
+              className="w-8 h-8 border border-ink-200 rounded flex items-center justify-center hover:bg-ink-50 text-ink-400 disabled:opacity-40 disabled:hover:bg-transparent disabled:cursor-not-allowed"
             >
               &gt;
             </button>
@@ -294,15 +294,15 @@ export const AdminInstructors: React.FC = () => {
           <div className="bg-white rounded-2xl max-w-lg w-full p-6 shadow-2xl relative">
 
 
-            <div className="flex items-center justify-between border-b border-slate-100 pb-4 mb-5">
-              <h3 className="text-lg font-bold text-slate-800">
+            <div className="flex items-center justify-between border-b border-ink-100 pb-4 mb-5">
+              <h3 className="text-lg font-bold text-ink-800">
                 {activeModal === 'add' && 'Add Instructor'}
                 {activeModal === 'edit' && 'Update Instructor'}
                 {activeModal === 'view' && 'View Instructor'}
               </h3>
               <button
                 onClick={() => setActiveModal(null)}
-                className="p-1 rounded-full text-slate-400 hover:text-slate-600 hover:bg-slate-50"
+                className="p-1 rounded-full text-ink-400 hover:text-ink-600 hover:bg-ink-50"
               >
                 <X className="w-5 h-5" />
               </button>
@@ -311,7 +311,7 @@ export const AdminInstructors: React.FC = () => {
 
             <div className="flex justify-center mb-6">
               <div className="relative">
-                <div className="w-20 h-20 rounded-full bg-slate-100 border border-slate-200 flex items-center justify-center text-slate-400">
+                <div className="w-20 h-20 rounded-full bg-ink-100 border border-ink-200 flex items-center justify-center text-ink-400">
                   {selectedInst ? (
                     <img src={selectedInst.image} alt="" className="w-full h-full rounded-full object-cover" />
                   ) : (
@@ -319,7 +319,7 @@ export const AdminInstructors: React.FC = () => {
                   )}
                 </div>
                 {activeModal !== 'view' && (
-                  <button className="absolute bottom-0 right-0 p-1.5 rounded-full bg-blue-600 hover:bg-blue-700 text-white shadow shadow-blue-200">
+                  <button className="absolute bottom-0 right-0 p-1.5 rounded-full bg-brand-600 hover:bg-brand-700 text-white shadow shadow-brand-200">
                     <Camera className="w-3.5 h-3.5" />
                   </button>
                 )}
@@ -329,27 +329,27 @@ export const AdminInstructors: React.FC = () => {
 
             {activeModal === 'view' ? (
 
-              <div className="space-y-4 text-slate-600 text-sm">
+              <div className="space-y-4 text-ink-600 text-sm">
                 <div>
-                  <strong className="block text-slate-800 text-xs font-bold uppercase tracking-wider mb-1">Name</strong>
-                  <div className="p-3 bg-slate-50 border border-slate-200 rounded-lg">{selectedInst?.name}</div>
+                  <strong className="block text-ink-800 text-xs font-bold uppercase tracking-wider mb-1">Name</strong>
+                  <div className="p-3 bg-ink-50 border border-ink-200 rounded-lg">{selectedInst?.name}</div>
                 </div>
                 <div className="grid grid-cols-2 gap-4">
                   <div>
-                    <strong className="block text-slate-800 text-xs font-bold uppercase tracking-wider mb-1">Job Title</strong>
-                    <div className="p-3 bg-slate-50 border border-slate-200 rounded-lg">{selectedInst?.jobTitle}</div>
+                    <strong className="block text-ink-800 text-xs font-bold uppercase tracking-wider mb-1">Job Title</strong>
+                    <div className="p-3 bg-ink-50 border border-ink-200 rounded-lg">{selectedInst?.jobTitle}</div>
                   </div>
                   <div>
-                    <strong className="block text-slate-800 text-xs font-bold uppercase tracking-wider mb-1">Rate</strong>
-                    <div className="p-3 bg-slate-50 border border-slate-200 rounded-lg flex items-center gap-1.5">
+                    <strong className="block text-ink-800 text-xs font-bold uppercase tracking-wider mb-1">Rate</strong>
+                    <div className="p-3 bg-ink-50 border border-ink-200 rounded-lg flex items-center gap-1.5">
                       <StarRating rating={selectedInst?.rate || 5} size={14} />
                       <span className="font-bold text-xs">{selectedInst?.rate}</span>
                     </div>
                   </div>
                 </div>
                 <div>
-                  <strong className="block text-slate-800 text-xs font-bold uppercase tracking-wider mb-1">Description</strong>
-                  <div className="p-3 bg-slate-50 border border-slate-200 rounded-lg whitespace-pre-wrap leading-relaxed max-h-40 overflow-y-auto">
+                  <strong className="block text-ink-800 text-xs font-bold uppercase tracking-wider mb-1">Description</strong>
+                  <div className="p-3 bg-ink-50 border border-ink-200 rounded-lg whitespace-pre-wrap leading-relaxed max-h-40 overflow-y-auto">
                     {selectedInst?.bio}
                   </div>
                 </div>
@@ -360,13 +360,13 @@ export const AdminInstructors: React.FC = () => {
 
 
                 <div className="space-y-1.5">
-                  <label className="block text-sm font-semibold text-slate-800">Name</label>
+                  <label className="block text-sm font-semibold text-ink-800">Name</label>
                   <input
                     type="text"
                     placeholder="Write here"
                     {...register('name')}
                     className={`block w-full px-4 py-2.5 border rounded-lg focus:outline-none focus:ring-2 transition-all ${
-                      errors.name ? 'border-red-300 focus:ring-red-100' : 'border-slate-300 focus:ring-blue-100'
+                      errors.name ? 'border-red-300 focus:ring-red-100' : 'border-ink-300 focus:ring-brand-100'
                     }`}
                   />
                   {errors.name && <p className="text-[10px] text-red-500 font-semibold">{errors.name.message}</p>}
@@ -375,10 +375,10 @@ export const AdminInstructors: React.FC = () => {
 
                 <div className="grid grid-cols-2 gap-4">
                   <div className="space-y-1.5">
-                    <label className="block text-sm font-semibold text-slate-800">Job Title</label>
+                    <label className="block text-sm font-semibold text-ink-800">Job Title</label>
                     <select
                       {...register('jobTitle')}
-                      className="block w-full px-4 py-2.5 border border-slate-300 bg-white rounded-lg focus:outline-none focus:ring-2 focus:ring-blue-100 text-slate-600 text-sm font-medium"
+                      className="block w-full px-4 py-2.5 border border-ink-300 bg-white rounded-lg focus:outline-none focus:ring-2 focus:ring-brand-100 text-ink-600 text-sm font-medium"
                     >
                       <option value="">Choose</option>
                       <option value="FullStackDeveloper">Full Stack Developer</option>
@@ -390,14 +390,14 @@ export const AdminInstructors: React.FC = () => {
                   </div>
 
                   <div className="space-y-1.5">
-                    <label className="block text-sm font-semibold text-slate-800">Rate</label>
+                    <label className="block text-sm font-semibold text-ink-800">Rate</label>
                     <input
                       type="number"
                       step="0.1"
                       placeholder="e.g. 5"
                       {...register('rate')}
                       className={`block w-full px-4 py-2.5 border rounded-lg focus:outline-none focus:ring-2 transition-all ${
-                        errors.rate ? 'border-red-300 focus:ring-red-100' : 'border-slate-300 focus:ring-blue-100'
+                        errors.rate ? 'border-red-300 focus:ring-red-100' : 'border-ink-300 focus:ring-brand-100'
                       }`}
                     />
                     {errors.rate && <p className="text-[10px] text-red-500 font-semibold">{errors.rate.message}</p>}
@@ -406,30 +406,30 @@ export const AdminInstructors: React.FC = () => {
 
 
                 <div className="space-y-1.5">
-                  <label className="block text-sm font-semibold text-slate-800">Description</label>
+                  <label className="block text-sm font-semibold text-ink-800">Description</label>
                   <textarea
                     rows={4}
                     placeholder="Write here"
                     {...register('description')}
                     className={`block w-full px-4 py-2.5 border rounded-lg focus:outline-none focus:ring-2 transition-all ${
-                      errors.description ? 'border-red-300 focus:ring-red-100' : 'border-slate-300 focus:ring-blue-100'
+                      errors.description ? 'border-red-300 focus:ring-red-100' : 'border-ink-300 focus:ring-brand-100'
                     }`}
                   />
                   {errors.description && <p className="text-[10px] text-red-500 font-semibold">{errors.description.message}</p>}
                 </div>
 
 
-                <div className="border-t border-slate-100 pt-4 mt-2 flex justify-end gap-3">
+                <div className="border-t border-ink-100 pt-4 mt-2 flex justify-end gap-3">
                   <button
                     type="button"
                     onClick={() => setActiveModal(null)}
-                    className="py-2.5 px-5 rounded-lg bg-slate-100 hover:bg-slate-200 text-slate-500 font-semibold text-xs transition-colors"
+                    className="py-2.5 px-5 rounded-lg bg-ink-100 hover:bg-ink-200 text-ink-500 font-semibold text-xs transition-colors"
                   >
                     Cancel
                   </button>
                   <button
                     type="submit"
-                    className="py-2.5 px-6 rounded-lg bg-slate-950 hover:bg-slate-800 text-white font-semibold text-xs shadow-md transition-colors"
+                    className="py-2.5 px-6 rounded-lg bg-ink-950 hover:bg-ink-800 text-white font-semibold text-xs shadow-md transition-colors"
                   >
                     {activeModal === 'add' ? 'Add' : 'Update'}
                   </button>

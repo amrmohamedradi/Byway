@@ -1,313 +1,250 @@
 import React, { useEffect, useState } from 'react';
-import { useParams, useNavigate, Link } from 'react-router-dom';
-import { useApp } from '../../context/useApp';
-import { StarRating } from '../../components/common/StarRating';
-import { CourseCard } from '../../components/common/CourseCard';
-import {
-  Trophy, GraduationCap, PlayCircle,
-} from 'lucide-react';
-import { FacebookIcon, GithubIcon, TwitterIcon } from '../../components/common/SocialIcons';
-import { getSimilarCourses } from '../../services/api';
-import type { Course } from '../../context/appTypes';
+import { Link, useNavigate, useParams } from 'react-router-dom';
 import toast from 'react-hot-toast';
+import { Award, BarChart3, Check, ChevronRight, Infinity as InfinityIcon, Loader2, SearchX, ShoppingBag, Star } from 'lucide-react';
+import { useApp } from '../../context/useApp';
+import { CourseCard } from '../../components/common/CourseCard';
+import { EmptyState } from '../../components/common/EmptyState';
+import { getCourse, getSimilarCourses } from '../../services/api';
+import type { Course } from '../../context/appTypes';
+import { formatPrice } from '../../utils/format';
+
+const DetailsSkeleton: React.FC = () => (
+  <div className="page py-12" role="status" aria-label="Loading course">
+    <div className="grid gap-10 lg:grid-cols-[1fr_380px]">
+      <div className="space-y-4">
+        <div className="skeleton h-4 w-40" />
+        <div className="skeleton h-12 w-4/5" />
+        <div className="skeleton h-5 w-3/5" />
+        <div className="skeleton mt-8 h-40 w-full" />
+      </div>
+      <div className="skeleton h-[420px] rounded-2xl" />
+    </div>
+  </div>
+);
 
 export const CourseDetailsPage: React.FC = () => {
   const { id } = useParams<{ id: string }>();
   const navigate = useNavigate();
   const { user, courses, instructors, cart, addToCart } = useApp();
 
-  const [activeTab, setActiveTab] = useState<'desc' | 'inst' | 'content'>('desc');
-  const [recommendedCourses, setRecommendedCourses] = useState<Course[]>([]);
+  const fromCatalog = courses.find((c) => c.id === id);
+  const [fetched, setFetched] = useState<Course | null>(null);
+  const [status, setStatus] = useState<'loading' | 'ready' | 'missing'>(fromCatalog ? 'ready' : 'loading');
+  const [similar, setSimilar] = useState<Course[]>([]);
+  const [busy, setBusy] = useState<'cart' | 'buy' | null>(null);
 
-  const course = courses.find(c => c.id === id);
+  const course = fromCatalog ?? (fetched?.id === id ? fetched : null);
+
+  // Fetch directly when the course isn't in the locally loaded catalog
+  // (deep link, or beyond the first page of courses).
   useEffect(() => {
-    if (!id) {
+    if (!id || fromCatalog) {
+      setStatus('ready');
       return;
     }
+    let cancelled = false;
+    setStatus('loading');
+    getCourse(id)
+      .then((c) => !cancelled && (setFetched(c), setStatus('ready')))
+      .catch(() => !cancelled && setStatus('missing'));
+    return () => {
+      cancelled = true;
+    };
+  }, [id, fromCatalog]);
 
+  useEffect(() => {
+    if (!id) return;
+    let cancelled = false;
     getSimilarCourses(id)
-      .then(setRecommendedCourses)
-      .catch(() => setRecommendedCourses([]));
+      .then((list) => !cancelled && setSimilar(list))
+      .catch(() => !cancelled && setSimilar([]));
+    return () => {
+      cancelled = true;
+    };
   }, [id]);
+
+  if (status === 'loading' && !course) return <DetailsSkeleton />;
 
   if (!course) {
     return (
-      <div className="max-w-7xl mx-auto px-4 py-16 text-center">
-        <p className="text-slate-500 text-lg font-medium">Course not found.</p>
-        <Link to="/courses" className="mt-4 inline-block text-blue-600 font-bold hover:underline">
-          Back to Courses Catalog
-        </Link>
+      <div className="page py-16">
+        <EmptyState
+          icon={<SearchX className="h-6 w-6" />}
+          title="Course not found"
+          description="It may have been removed, or the link is incorrect."
+          action={<Link to="/courses" className="btn btn-primary">Browse courses</Link>}
+        />
       </div>
     );
   }
 
-  const instructor = instructors.find(i => i.id === course.instructorId);
+  const instructor = instructors.find((i) => i.id === course.instructorId);
   const isInCart = cart.includes(course.id);
 
-  const handleAddToCartClick = () => {
-    if (!user) {
-      toast.error('Please sign in to add courses to your cart', {
-        icon: '🔒',
-        id: 'auth-required',
-      });
-      return;
-    }
-    addToCart(course.id);
+  const requireUser = (message: string) => {
+    if (user) return true;
+    toast.error(message, { id: 'auth-required' });
+    navigate('/login', { state: { from: `/courses/${course.id}` } });
+    return false;
   };
 
-  const handleBuyNowClick = () => {
-    if (!user) {
-      toast.error('Please sign in to purchase courses', {
-        icon: '🔒',
-        id: 'auth-required',
-      });
-      navigate('/login');
-      return;
+  const handleAddToCart = async () => {
+    if (isInCart) return navigate('/cart');
+    if (!requireUser('Please sign in to add courses to your cart')) return;
+    setBusy('cart');
+    try {
+      await addToCart(course.id);
+      toast.success('Added to cart', { id: `cart-${course.id}` });
+    } catch {
+      /* error toast already shown by the API layer */
+    } finally {
+      setBusy(null);
     }
-    addToCart(course.id);
-    navigate('/checkout');
   };
+
+  const handleBuyNow = async () => {
+    if (!requireUser('Please sign in to purchase courses')) return;
+    setBusy('buy');
+    try {
+      // Must finish before navigating, otherwise checkout opens with an empty cart.
+      if (!isInCart) await addToCart(course.id);
+      navigate('/checkout');
+    } catch {
+      setBusy(null);
+    }
+  };
+
+  const highlights = [
+    { icon: BarChart3, label: course.level },
+    { icon: InfinityIcon, label: 'Lifetime access' },
+    { icon: Award, label: 'Certificate of completion' },
+  ];
+
+  const purchaseActions = (
+    <div className="grid gap-2.5">
+      <button type="button" onClick={handleAddToCart} disabled={busy !== null} className={`btn btn-lg w-full ${isInCart ? 'btn-secondary' : 'btn-primary'}`}>
+        {busy === 'cart' ? <Loader2 className="h-4 w-4 animate-spin" aria-hidden="true" /> : isInCart ? <Check className="h-4 w-4" aria-hidden="true" /> : <ShoppingBag className="h-4 w-4" aria-hidden="true" />}
+        {isInCart ? 'In cart — view cart' : 'Add to cart'}
+      </button>
+      <button type="button" onClick={handleBuyNow} disabled={busy !== null} className="btn btn-brand btn-lg w-full">
+        {busy === 'buy' && <Loader2 className="h-4 w-4 animate-spin" aria-hidden="true" />}
+        Buy now
+      </button>
+    </div>
+  );
 
   return (
-    <div className="bg-white text-left font-sans">
+    <div className="pb-28 lg:pb-0">
+      {/* Header band */}
+      <section className="border-b border-ink-200/70 bg-ink-50">
+        <div className="page grid gap-10 py-10 lg:grid-cols-[1fr_380px] lg:py-14">
+          <div className="animate-fade-up">
+            <nav aria-label="Breadcrumb" className="flex items-center gap-1.5 text-[13px] text-ink-500">
+              <Link to="/courses" className="hover:text-ink-950">Courses</Link>
+              <ChevronRight className="h-3.5 w-3.5" aria-hidden="true" />
+              <Link to={`/courses?category=${encodeURIComponent(course.category)}`} className="hover:text-ink-950">{course.category}</Link>
+            </nav>
+            <h1 className="mt-4 text-3xl font-extrabold leading-tight sm:text-[42px]">{course.title}</h1>
+            <p className="mt-4 max-w-2xl text-lg leading-relaxed text-ink-600 line-clamp-3">{course.description}</p>
 
-
-      <div className="bg-slate-50 border-b border-slate-100 py-3">
-        <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 text-xs font-semibold text-slate-400 flex gap-2 items-center">
-          <Link to="/" className="hover:text-slate-600">Home</Link>
-          <span>&gt;</span>
-          <Link to="/courses" className="hover:text-slate-600">Courses</Link>
-          <span>&gt;</span>
-          <span className="text-blue-600">{course.title}</span>
-        </div>
-      </div>
-
-      <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-8 grid grid-cols-1 lg:grid-cols-12 gap-8 items-start">
-
-
-        <div className="lg:col-span-8 space-y-8">
-
-
-          <div className="space-y-4">
-            <h1 className="text-3xl sm:text-4xl font-extrabold text-slate-900 leading-tight">
-              {course.title}
-            </h1>
-            <p className="text-slate-500 text-sm leading-relaxed">
-              {course.description}
-            </p>
-
-
-            <div className="flex flex-wrap items-center gap-4 text-xs font-medium text-slate-400">
-              <div className="flex items-center gap-1">
-                <span className="text-yellow-500 font-bold text-sm">{course.rate}</span>
-                <StarRating rating={course.rate} size={14} />
-              </div>
-              <span className="text-slate-300">|</span>
-              <span>{course.totalHours} Total Hours. {course.lectures} Lectures. All levels</span>
-            </div>
-
-
-            {instructor && (
-              <div className="flex items-center gap-2 pt-2">
-                <img
-                  src={instructor.image}
-                  alt={instructor.name}
-                  className="w-7 h-7 rounded-full object-cover border border-slate-200"
-                />
-                <span className="text-xs text-slate-500 font-medium">
-                  Created by <strong className="text-blue-600 font-semibold">{instructor.name}</strong>
+            <div className="mt-6 flex flex-wrap items-center gap-x-6 gap-y-3 text-sm">
+              {course.rate > 0 && (
+                <span className="inline-flex items-center gap-1.5 font-semibold text-ink-900">
+                  <Star className="h-4 w-4 fill-star-400 text-star-400" aria-hidden="true" />
+                  {course.rate.toFixed(1)} rating
                 </span>
-              </div>
-            )}
-
-
-            <div className="flex items-center gap-1.5 text-xs text-slate-500">
-              <span className="font-semibold px-2.5 py-1 bg-slate-100 rounded text-slate-600 font-mono">
-                {course.category}
-              </span>
+              )}
+              {instructor && (
+                <span className="inline-flex items-center gap-2 text-ink-600">
+                  <img src={instructor.image} alt="" className="h-7 w-7 rounded-full object-cover" />
+                  By <span className="font-semibold text-ink-900">{instructor.name}</span>
+                </span>
+              )}
             </div>
-          </div>
-
-
-          <div className="border-b border-slate-200 flex gap-2 overflow-x-auto pb-1">
-            {[
-              { id: 'desc', label: 'Description' },
-              { id: 'inst', label: 'Instructor' },
-              { id: 'content', label: 'Content' },
-            ].map(tab => (
-              <button
-                key={tab.id}
-                onClick={() => setActiveTab(tab.id as any)}
-                className={`px-4 py-2 text-sm font-semibold rounded-md border transition-all ${
-                  activeTab === tab.id
-                    ? 'border-blue-600 bg-blue-50/50 text-blue-600'
-                    : 'border-transparent text-slate-500 hover:bg-slate-50 hover:text-slate-700'
-                }`}
-              >
-                {tab.label}
-              </button>
-            ))}
-          </div>
-
-
-          <div className="space-y-8">
-            {activeTab === 'desc' && (
-              <>
-
-                <div className="space-y-3">
-                  <h3 className="text-lg font-bold text-slate-800">Course Description</h3>
-                  <p className="text-slate-500 text-sm leading-relaxed">
-                    {course.description}
-                  </p>
-                </div>
-
-
-                <div className="space-y-3">
-                  <h3 className="text-lg font-bold text-slate-800">Certification</h3>
-                  <p className="text-slate-500 text-sm leading-relaxed">
-                    {course.certification}
-                  </p>
-                </div>
-              </>
-            )}
-
-            {activeTab === 'inst' && instructor && (
-              <div className="space-y-4">
-                <h3 className="text-lg font-bold text-slate-800">Instructor</h3>
-
-                <div className="space-y-1">
-                  <h4 className="text-blue-600 font-extrabold text-base">{instructor.name}</h4>
-                  <p className="text-xs text-slate-400 font-semibold">{instructor.jobTitle}</p>
-                </div>
-
-                <div className="flex flex-col sm:flex-row gap-6 items-start">
-                  <img
-                    src={instructor.image}
-                    alt={instructor.name}
-                    className="w-24 h-24 rounded-full object-cover border-2 border-slate-100 shadow-sm flex-shrink-0"
-                  />
-
-                  <div className="grid grid-cols-1 gap-2 text-xs font-semibold text-slate-600">
-                    <div className="flex items-center gap-2">
-                      <Trophy className="w-4 h-4 text-slate-400" />
-                      <span>{instructor.reviewsCount.toLocaleString()} Reviews</span>
-                    </div>
-                    <div className="flex items-center gap-2">
-                      <GraduationCap className="w-4 h-4 text-slate-400" />
-                      <span>{instructor.studentsCount.toLocaleString()} Students</span>
-                    </div>
-                    <div className="flex items-center gap-2">
-                      <PlayCircle className="w-4 h-4 text-slate-400" />
-                      <span>{instructor.coursesCount} Courses</span>
-                    </div>
-                  </div>
-                </div>
-
-                <p className="text-slate-500 text-sm leading-relaxed">
-                  {instructor.bio}
-                </p>
-              </div>
-            )}
-
-            {activeTab === 'content' && (
-              <div className="space-y-4">
-                <h3 className="text-lg font-bold text-slate-800">Content</h3>
-
-                <div className="border border-slate-200 rounded-lg overflow-hidden divide-y divide-slate-100 bg-white">
-                  {course.curriculum.map((section, idx) => (
-                    <div key={idx} className="p-4 flex items-center justify-between hover:bg-slate-50 transition-colors">
-                      <span className="font-bold text-slate-700 text-sm">{section.name}</span>
-                      <div className="flex gap-4 text-xs font-medium text-slate-400">
-                        <span>{section.lecturesCount} Lectures</span>
-                        <span>{section.time}</span>
-                      </div>
-                    </div>
-                  ))}
-                </div>
-              </div>
-            )}
-          </div>
-        </div>
-
-
-        <div className="lg:col-span-4 sticky top-24">
-          <div className="bg-white border border-slate-200 rounded-2xl overflow-hidden shadow-lg p-5 space-y-5">
-
-
-            <div className="aspect-[700/430] rounded-xl overflow-hidden bg-slate-100 border border-slate-100">
-              <img
-                src={course.image}
-                alt={course.title}
-                className="w-full h-full object-cover"
-              />
-            </div>
-
-
-            <div className="text-left">
-              <span className="text-3xl font-extrabold text-slate-900">
-                ${course.cost.toFixed(2)}
-              </span>
-            </div>
-
-
-            <div className="space-y-2.5">
-              <button
-                onClick={handleAddToCartClick}
-                disabled={isInCart}
-                className={`w-full py-3 rounded-lg text-sm font-bold shadow-md transition-all ${
-                  isInCart
-                    ? 'bg-slate-100 text-slate-400 cursor-not-allowed shadow-none border border-slate-200'
-                    : 'bg-slate-950 hover:bg-slate-800 text-white shadow-slate-100'
-                }`}
-              >
-                {isInCart ? 'Added To Cart' : 'Add To Cart'}
-              </button>
-
-              <button
-                onClick={handleBuyNowClick}
-                className="w-full py-3 border border-slate-300 rounded-lg text-sm font-bold text-slate-800 bg-white hover:bg-slate-50 transition-colors"
-              >
-                Buy Now
-              </button>
-            </div>
-
-
-            <div className="border-t border-slate-100 pt-4 text-left space-y-3">
-              <h4 className="text-xs font-bold text-slate-400 uppercase tracking-wider">Share</h4>
-              <div className="flex items-center gap-2">
-                <a href="#" className="w-8 h-8 rounded-full border border-slate-200 bg-white hover:bg-slate-50 flex items-center justify-center text-slate-500 hover:text-blue-600 transition-colors">
-                  <FacebookIcon className="w-4 h-4" />
-                </a>
-                <a href="#" className="w-8 h-8 rounded-full border border-slate-200 bg-white hover:bg-slate-50 flex items-center justify-center text-slate-500 hover:text-black transition-colors">
-                  <GithubIcon className="w-4 h-4" />
-                </a>
-                <a href="#" className="w-8 h-8 rounded-full border border-slate-200 bg-white hover:bg-slate-50 flex items-center justify-center text-slate-500 hover:text-red-500 transition-colors">
-                  <span className="font-bold text-xs">G</span>
-                </a>
-                <a href="#" className="w-8 h-8 rounded-full border border-slate-200 bg-white hover:bg-slate-50 flex items-center justify-center text-slate-500 hover:text-blue-400 transition-colors">
-                  <TwitterIcon className="w-4 h-4" />
-                </a>
-                <a href="#" className="w-8 h-8 rounded-full border border-slate-200 bg-white hover:bg-slate-50 flex items-center justify-center text-slate-500 hover:text-blue-700 transition-colors">
-                  <span className="font-bold text-xs">in</span>
-                </a>
-              </div>
-            </div>
-          </div>
-        </div>
-      </div>
-
-
-      <section className="border-t border-slate-200 py-16 bg-slate-50/50">
-        <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
-          <h2 className="text-2xl font-bold text-slate-900 mb-8">More Courses Like This</h2>
-          <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-6">
-            {recommendedCourses.map((rCourse) => (
-              <CourseCard key={rCourse.id} course={rCourse} />
-            ))}
           </div>
         </div>
       </section>
+
+      <div className="page grid gap-10 lg:grid-cols-[1fr_380px]">
+        <div className="space-y-12 py-10 lg:py-14">
+          <section>
+            <h2 className="text-xl font-bold">What's included</h2>
+            <ul className="mt-5 grid gap-3 sm:grid-cols-3">
+              {highlights.map(({ icon: Icon, label }) => (
+                <li key={label} className="card flex items-center gap-3 p-4">
+                  <span className="grid h-10 w-10 shrink-0 place-items-center rounded-xl bg-brand-50 text-brand-700" aria-hidden="true">
+                    <Icon className="h-5 w-5" />
+                  </span>
+                  <span className="text-sm font-medium text-ink-800">{label}</span>
+                </li>
+              ))}
+            </ul>
+          </section>
+
+          <section>
+            <h2 className="text-xl font-bold">About this course</h2>
+            <p className="mt-4 whitespace-pre-line text-[16px] leading-[1.75] text-ink-700">{course.description}</p>
+          </section>
+
+          {instructor && (
+            <section>
+              <h2 className="text-xl font-bold">Your instructor</h2>
+              <div className="card mt-5 flex flex-col gap-5 p-6 sm:flex-row">
+                <img src={instructor.image} alt="" className="h-20 w-20 shrink-0 rounded-2xl object-cover" />
+                <div>
+                  <h3 className="text-lg font-bold">{instructor.name}</h3>
+                  <p className="text-sm text-brand-700">{instructor.jobTitle}</p>
+                  {instructor.bio && <p className="mt-3 leading-relaxed text-ink-600">{instructor.bio}</p>}
+                </div>
+              </div>
+            </section>
+          )}
+        </div>
+
+        {/* Purchase card — overlaps the header band on desktop */}
+        <aside className="hidden lg:block">
+          <div className="card sticky top-24 -mt-64 overflow-hidden shadow-lift">
+            <div className="aspect-[16/10] bg-ink-100">
+              <img src={course.image} alt="" className="h-full w-full object-cover" />
+            </div>
+            <div className="space-y-5 p-6">
+              <p className="font-display text-3xl font-extrabold">{formatPrice(course.cost)}</p>
+              {purchaseActions}
+              <p className="text-center text-[13px] text-ink-500">One-time payment · Lifetime access</p>
+            </div>
+          </div>
+        </aside>
+      </div>
+
+      {similar.length > 0 && (
+        <section className="page pt-8">
+          <h2 className="mb-6 text-2xl font-extrabold">More in {course.category}</h2>
+          <div className="grid grid-cols-1 gap-6 sm:grid-cols-2 lg:grid-cols-4">
+            {similar.map((c) => (
+              <CourseCard key={c.id} course={c} />
+            ))}
+          </div>
+        </section>
+      )}
+
+      {/* Mobile purchase bar */}
+      <div className="fixed inset-x-0 bottom-0 z-30 border-t border-ink-200 bg-white/95 p-3 backdrop-blur lg:hidden">
+        <div className="page flex items-center gap-3 px-1">
+          <div className="min-w-0">
+            <p className="font-display text-xl font-extrabold">{formatPrice(course.cost)}</p>
+            <p className="truncate text-[12px] text-ink-500">Lifetime access</p>
+          </div>
+          <div className="ml-auto flex gap-2">
+            <button type="button" onClick={handleAddToCart} disabled={busy !== null} className="btn btn-secondary" aria-label={isInCart ? 'View cart' : 'Add to cart'}>
+              {isInCart ? <Check className="h-4 w-4" /> : <ShoppingBag className="h-4 w-4" />}
+            </button>
+            <button type="button" onClick={handleBuyNow} disabled={busy !== null} className="btn btn-brand">
+              {busy === 'buy' && <Loader2 className="h-4 w-4 animate-spin" aria-hidden="true" />} Buy now
+            </button>
+          </div>
+        </div>
+      </div>
     </div>
   );
 };
-

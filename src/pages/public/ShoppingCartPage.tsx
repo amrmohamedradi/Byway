@@ -1,180 +1,122 @@
 import React, { useState } from 'react';
 import { Link, useNavigate } from 'react-router-dom';
+import { ArrowRight, Lock, ShoppingBag, Trash2 } from 'lucide-react';
 import { useApp } from '../../context/useApp';
-import { StarRating } from '../../components/common/StarRating';
-import { AlertCircle } from 'lucide-react';
 import { DeleteModal } from '../../components/common/DeleteModal';
-import type { Course } from '../../context/appTypes';
+import { EmptyState } from '../../components/common/EmptyState';
+import type { CartItem } from '../../services/api';
+import { formatPrice } from '../../utils/format';
+
+export const OrderSummary: React.FC<{ children?: React.ReactNode }> = ({ children }) => {
+  const { cartTotals } = useApp();
+  return (
+    <div className="card space-y-5 p-6">
+      <h2 className="text-lg font-bold">Order summary</h2>
+      <dl className="space-y-3 text-[15px]">
+        <div className="flex justify-between text-ink-600">
+          <dt>Subtotal</dt>
+          <dd className="font-medium text-ink-900">{formatPrice(cartTotals.subtotal)}</dd>
+        </div>
+        <div className="flex justify-between text-ink-600">
+          <dt>Tax (15%)</dt>
+          <dd className="font-medium text-ink-900">{formatPrice(cartTotals.tax)}</dd>
+        </div>
+        <div className="flex items-baseline justify-between border-t border-ink-100 pt-4">
+          <dt className="font-semibold text-ink-950">Total</dt>
+          <dd className="font-display text-2xl font-extrabold text-ink-950">{formatPrice(cartTotals.total)}</dd>
+        </div>
+      </dl>
+      {children}
+    </div>
+  );
+};
 
 export const ShoppingCartPage: React.FC = () => {
-  const { user, cart, courses, instructors, removeFromCart } = useApp();
+  const { user, cartItems, courses, instructors, removeFromCart } = useApp();
   const navigate = useNavigate();
-  const [removeTarget, setRemoveTarget] = useState<Course | null>(null);
+  const [removeTarget, setRemoveTarget] = useState<CartItem | null>(null);
 
-
-  const cartItems = courses.filter(course => cart.includes(course.id));
-
-
-  const subtotal = cartItems.reduce((sum, item) => sum + item.cost, 0);
-  const discount = 0.00;
-  const taxRate = 0.15;
-  const tax = subtotal * taxRate;
-  const total = subtotal - discount + tax;
-
-
-  const formatVal = (val: number) => {
-    return new Intl.NumberFormat('en-US', {
-      style: 'currency',
-      currency: 'USD',
-    }).format(val);
-  };
+  if (!user) {
+    return (
+      <div className="page py-16">
+        <EmptyState
+          icon={<Lock className="h-6 w-6" />}
+          title="Sign in to see your cart"
+          description="Your cart is saved to your account so it follows you across devices."
+          action={<Link to="/login" className="btn btn-primary">Log in</Link>}
+        />
+      </div>
+    );
+  }
 
   return (
-    <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-8 text-left font-sans">
+    <div className="page py-10 sm:py-14">
+      <h1 className="text-3xl font-extrabold sm:text-4xl">Your cart</h1>
+      <p className="mt-2 text-ink-500">
+        {cartItems.length} {cartItems.length === 1 ? 'course' : 'courses'}
+      </p>
 
-
-      <div className="text-xs font-semibold text-slate-400 flex gap-2 items-center mb-6">
-        <Link to="/courses" className="hover:text-slate-600">Courses</Link>
-        <span>&gt;</span>
-        <span className="hover:text-slate-600">Details</span>
-        <span>&gt;</span>
-        <span className="text-blue-600">Shopping Cart</span>
-      </div>
-
-      <div className="mb-6">
-        <h1 className="text-3xl font-extrabold text-slate-900 tracking-tight">Shopping Cart</h1>
-        <p className="text-slate-400 text-xs font-semibold mt-1">
-          {cartItems.length} {cartItems.length === 1 ? 'Course' : 'Courses'} in cart
-        </p>
-      </div>
-
-      {cartItems.length > 0 ? (
-        <div className="grid grid-cols-1 lg:grid-cols-12 gap-8 items-start">
-
-
-          <div className="lg:col-span-8 space-y-4">
+      {cartItems.length === 0 ? (
+        <EmptyState
+          icon={<ShoppingBag className="h-6 w-6" />}
+          title="Your cart is empty"
+          description="Find a course you like and it will show up here."
+          action={<Link to="/courses" className="btn btn-primary">Explore courses</Link>}
+        />
+      ) : (
+        <div className="mt-8 grid items-start gap-8 lg:grid-cols-[1fr_360px]">
+          <ul className="space-y-3">
             {cartItems.map((item) => {
-              const instructor = instructors.find(i => i.id === item.instructorId);
+              const course = courses.find((c) => c.id === item.courseId);
+              const instructor = course && instructors.find((i) => i.id === course.instructorId);
               return (
-                <div
-                  key={item.id}
-                  className="flex flex-col sm:flex-row gap-4 p-4 border border-slate-200 rounded-xl bg-white shadow-sm hover:shadow-md transition-shadow relative"
-                >
-
-                  <div className="w-full sm:w-40 aspect-[700/430] sm:h-24 rounded-lg overflow-hidden bg-slate-100 flex-shrink-0">
-                    <img
-                      src={item.image}
-                      alt={item.title}
-                      className="w-full h-full object-cover"
-                    />
-                  </div>
-
-
-                  <div className="flex-1 flex flex-col justify-between text-left space-y-1.5">
-                    <div>
-                      <h3 className="font-bold text-slate-800 text-sm sm:text-base leading-tight">
-                        {item.title}
-                      </h3>
-                      <p className="text-xs text-slate-400">By {instructor?.name || 'Unknown'}</p>
-                    </div>
-
-                    <div className="flex flex-wrap items-center gap-3 text-xs font-semibold text-slate-500">
-                      <div className="flex items-center gap-1 text-yellow-500">
-                        <span>{item.rate}</span>
-                        <StarRating rating={item.rate} size={12} />
-                      </div>
-                      <span className="text-slate-300">|</span>
-                      <span className="text-slate-400">
-                        {item.totalHours} Total Hours. {item.lectures} Lectures. All levels
-                      </span>
-                    </div>
-
-
-                    <div>
+                <li key={item.courseId} className="card flex gap-4 p-3 sm:p-4 animate-fade-up">
+                  <Link to={`/courses/${item.courseId}`} className="w-28 shrink-0 overflow-hidden rounded-xl bg-ink-100 sm:w-40">
+                    <img src={item.imagePath || course?.image} alt="" className="aspect-[16/10] h-full w-full object-cover" />
+                  </Link>
+                  <div className="flex min-w-0 flex-1 flex-col">
+                    <Link to={`/courses/${item.courseId}`} className="line-clamp-2 font-semibold leading-snug text-ink-950 hover:underline">
+                      {item.name || course?.title}
+                    </Link>
+                    {instructor && <p className="mt-1 text-[13px] text-ink-500">By {instructor.name}</p>}
+                    <div className="mt-auto flex items-end justify-between gap-3 pt-3">
                       <button
+                        type="button"
                         onClick={() => setRemoveTarget(item)}
-                        className="text-xs font-bold text-red-500 hover:text-red-700 transition-colors flex items-center gap-1"
+                        className="-ml-2 inline-flex items-center gap-1.5 rounded-lg px-2 py-1.5 text-[13px] font-medium text-ink-500 transition-colors hover:bg-red-50 hover:text-red-600"
                       >
-                        Remove
+                        <Trash2 className="h-4 w-4" aria-hidden="true" /> Remove
                       </button>
+                      <span className="font-display text-lg font-extrabold">{formatPrice(item.price)}</span>
                     </div>
                   </div>
-
-
-                  <div className="sm:text-right font-extrabold text-slate-900 text-lg sm:pl-4 self-center sm:self-start">
-                    {formatVal(item.cost)}
-                  </div>
-                </div>
+                </li>
               );
             })}
-          </div>
+          </ul>
 
-
-          <div className="lg:col-span-4 sticky top-24">
-            <div className="bg-white border border-slate-200 rounded-2xl p-5 shadow-lg space-y-6">
-              <h2 className="text-lg font-bold text-slate-800 border-b border-slate-100 pb-3">
-                Order Details
-              </h2>
-
-              <div className="space-y-3.5 text-sm font-semibold text-slate-600">
-                <div className="flex items-center justify-between">
-                  <span>Price</span>
-                  <span className="text-slate-900">{formatVal(subtotal)}</span>
-                </div>
-                <div className="flex items-center justify-between">
-                  <span>Discount</span>
-                  <span className="text-slate-900">{formatVal(discount)}</span>
-                </div>
-                <div className="flex items-center justify-between">
-                  <span>Tax</span>
-                  <span className="text-slate-900">{formatVal(tax)}</span>
-                </div>
-
-                <div className="border-t border-slate-100 pt-4 flex items-center justify-between text-base font-extrabold text-slate-900">
-                  <span>Total</span>
-                  <span className="text-lg">{formatVal(total)}</span>
-                </div>
-              </div>
-
-              <button
-                onClick={() => navigate(user ? '/checkout' : '/login')}
-                className="w-full py-3.5 rounded-lg bg-slate-950 hover:bg-slate-800 text-white font-bold text-sm shadow-md transition-colors"
-              >
-                Proceed to Checkout
+          <div className="lg:sticky lg:top-24">
+            <OrderSummary>
+              <button type="button" onClick={() => navigate('/checkout')} className="btn btn-primary btn-lg w-full">
+                Checkout <ArrowRight className="h-4 w-4" aria-hidden="true" />
               </button>
-            </div>
+            </OrderSummary>
           </div>
-        </div>
-      ) : (
-        <div className="bg-slate-50 border border-dashed border-slate-200 rounded-2xl p-12 text-center max-w-lg mx-auto mt-8 flex flex-col items-center gap-3">
-          <AlertCircle className="w-10 h-10 text-slate-400" />
-          <h3 className="font-bold text-slate-700">Your Cart is Empty</h3>
-          <p className="text-slate-400 text-xs font-semibold leading-relaxed">
-            It looks like you haven't added any courses to your shopping cart yet. Let's find some courses to kickstart your learning journey!
-          </p>
-          <Link
-            to="/courses"
-            className="mt-2 px-5 py-2.5 bg-slate-950 hover:bg-slate-800 text-white font-bold text-xs rounded-lg shadow transition-colors"
-          >
-            Explore Courses
-          </Link>
         </div>
       )}
-
 
       <DeleteModal
         isOpen={Boolean(removeTarget)}
         onClose={() => setRemoveTarget(null)}
         onConfirm={async () => {
           if (removeTarget) {
-            await removeFromCart(removeTarget.id);
+            await removeFromCart(removeTarget.courseId);
             setRemoveTarget(null);
           }
         }}
-        itemName={removeTarget?.title ?? ''}
+        itemName={removeTarget?.name ?? ''}
         itemType="Cart Item"
       />
     </div>
   );
 };
-

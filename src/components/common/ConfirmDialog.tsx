@@ -60,7 +60,7 @@ export const ConfirmDialog: React.FC<ConfirmDialogProps> = ({
 
   return (
     <div
-      className="fixed inset-0 z-50 flex items-center justify-center bg-black/50 backdrop-blur-sm p-4 animate-fade-in"
+      className="fixed inset-0 z-50 flex items-center justify-center bg-ink-950/40 backdrop-blur-[2px] p-4 animate-fade-in"
       onClick={handleBackdropClick}
     >
       <div
@@ -72,15 +72,15 @@ export const ConfirmDialog: React.FC<ConfirmDialogProps> = ({
       >
         <button
           onClick={onClose}
-          className="absolute top-4 right-4 text-slate-400 hover:text-slate-600 transition-colors"
+          className="absolute top-4 right-4 text-ink-400 hover:text-ink-600 transition-colors"
           aria-label="Close dialog"
         >
           <X className="w-5 h-5" />
         </button>
 
         {icon && (
-          <div className="w-20 h-20 rounded-full bg-slate-50 flex items-center justify-center mb-5 mt-2">
-            <div className="w-14 h-14 rounded-full bg-slate-100/60 flex items-center justify-center">
+          <div className="w-20 h-20 rounded-full bg-ink-50 flex items-center justify-center mb-5 mt-2">
+            <div className="w-14 h-14 rounded-full bg-ink-100/60 flex items-center justify-center">
               {icon}
             </div>
           </div>
@@ -88,12 +88,12 @@ export const ConfirmDialog: React.FC<ConfirmDialogProps> = ({
 
         <h2
           id="confirm-dialog-title"
-          className="text-lg font-bold text-slate-800 mb-2"
+          className="text-lg font-bold text-ink-800 mb-2"
         >
           {title}
         </h2>
 
-        <p className="text-slate-500 text-sm leading-relaxed px-2 mb-8">
+        <p className="text-ink-500 text-sm leading-relaxed px-2 mb-8">
           {message}
         </p>
 
@@ -101,7 +101,7 @@ export const ConfirmDialog: React.FC<ConfirmDialogProps> = ({
           <button
             onClick={onClose}
             disabled={isPending}
-            className="flex-1 py-3 px-4 rounded-xl bg-slate-100 hover:bg-slate-200 text-slate-500 hover:text-slate-700 font-semibold text-sm transition-all disabled:opacity-50"
+            className="flex-1 py-3 px-4 rounded-xl bg-ink-100 hover:bg-ink-200 text-ink-500 hover:text-ink-700 font-semibold text-sm transition-all disabled:opacity-50"
           >
             {cancelLabel}
           </button>
@@ -111,7 +111,7 @@ export const ConfirmDialog: React.FC<ConfirmDialogProps> = ({
             className={`flex-1 py-3 px-4 rounded-xl font-semibold text-sm text-white shadow-md transition-all disabled:cursor-not-allowed disabled:opacity-60 ${
               danger
                 ? 'bg-red-500 hover:bg-red-600 shadow-red-200'
-                : 'bg-slate-800 hover:bg-slate-700 shadow-slate-200'
+                : 'bg-ink-800 hover:bg-ink-700 shadow-ink-200'
             }`}
           >
             {isPending ? 'Please wait…' : confirmLabel}

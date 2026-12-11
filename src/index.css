@@ -1,43 +1,100 @@
-@import url('https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700&family=Outfit:wght@400;500;600;700;800&display=swap');
-
 @tailwind base;
 @tailwind components;
 @tailwind utilities;
 
 @layer base {
+  html {
+    -webkit-text-size-adjust: 100%;
+    text-rendering: optimizeLegibility;
+  }
   body {
-    @apply bg-slate-50 text-slate-900 font-sans antialiased;
-    font-family: 'Inter', system-ui, -apple-system, sans-serif;
+    @apply bg-white text-ink-800 font-sans antialiased;
+    font-feature-settings: 'cv11', 'ss01';
   }
-  
-  h1, h2, h3, h4, h5, h6 {
-    font-family: 'Outfit', sans-serif;
-    @apply text-slate-900 font-semibold;
+  h1, h2, h3, h4 {
+    @apply font-display text-ink-950 tracking-tight;
+    text-wrap: balance;
+  }
+  p {
+    text-wrap: pretty;
+  }
+  ::selection {
+    @apply bg-brand-100 text-brand-900;
+  }
+  /* Visible keyboard focus everywhere; mouse clicks stay clean. */
+  :focus-visible {
+    @apply outline-none ring-2 ring-brand-500 ring-offset-2 ring-offset-white rounded-md;
   }
 }
 
-/* Custom styles for scrollbars */
-::-webkit-scrollbar {
-  width: 8px;
-  height: 8px;
+@layer components {
+  .page {
+    @apply mx-auto w-full max-w-7xl px-4 sm:px-6 lg:px-8;
+  }
+
+  .eyebrow {
+    @apply text-xs font-semibold uppercase tracking-[0.14em] text-brand-600;
+  }
+
+  /* Buttons: press feedback via scale (100–160ms), exact transition properties. */
+  .btn {
+    @apply inline-flex select-none items-center justify-center gap-2 whitespace-nowrap rounded-xl
+      px-5 py-3 text-sm font-semibold
+      transition-[transform,background-color,border-color,color,box-shadow] duration-150 ease-out
+      active:scale-[0.97] disabled:pointer-events-none disabled:opacity-50;
+    min-height: 44px;
+  }
+  .btn-sm { @apply px-3.5 py-2 text-[13px]; min-height: 36px; }
+  .btn-lg { @apply px-6 py-3.5 text-[15px]; min-height: 52px; }
+  .btn-primary { @apply bg-ink-950 text-white hover:bg-ink-800; }
+  .btn-brand { @apply bg-brand-600 text-white shadow-sm hover:bg-brand-700; }
+  .btn-secondary { @apply border border-ink-200 bg-white text-ink-900 hover:border-ink-300 hover:bg-ink-50; }
+  .btn-ghost { @apply text-ink-600 hover:bg-ink-100 hover:text-ink-900; }
+  .btn-icon { @apply h-11 w-11 p-0; }
+
+  .field-label { @apply mb-1.5 block text-sm font-medium text-ink-800; }
+  .input {
+    @apply block w-full rounded-xl border border-ink-200 bg-white px-4 py-3 text-[15px] text-ink-900
+      placeholder:text-ink-400 transition-[border-color,box-shadow] duration-150 ease-out
+      hover:border-ink-300 focus:border-brand-500 focus:shadow-focus focus:outline-none;
+  }
+  .input-error { @apply border-red-400 focus:border-red-500 focus:shadow-[0_0_0_4px_rgba(239,68,68,.15)]; }
+  .field-error { @apply mt-1.5 text-[13px] font-medium text-red-600; }
+
+  .card { @apply rounded-2xl border border-ink-200/80 bg-white shadow-card; }
+
+  .chip {
+    @apply inline-flex items-center gap-1.5 rounded-full border border-ink-200 bg-white px-3 py-1.5
+      text-[13px] font-medium text-ink-700 transition-colors duration-150;
+  }
+  .chip-active { @apply border-ink-950 bg-ink-950 text-white; }
+
+  .skeleton {
+    @apply rounded-lg bg-ink-100;
+    background-image: linear-gradient(90deg, transparent 0, rgba(255, 255, 255, .7) 50%, transparent 100%);
+    background-size: 400px 100%;
+    background-repeat: no-repeat;
+    animation: shimmer 1.4s linear infinite;
+  }
 }
 
-::-webkit-scrollbar-track {
-  @apply bg-slate-100;
-}
-
-::-webkit-scrollbar-thumb {
-  @apply bg-slate-300 rounded hover:bg-slate-400;
-}
-
-/* Utility to hide scrollbars */
 @layer utilities {
-  .scrollbar-none::-webkit-scrollbar {
-    display: none;
+  .scrollbar-none::-webkit-scrollbar { display: none; }
+  .scrollbar-none { -ms-overflow-style: none; scrollbar-width: none; }
+  /* Hover effects only on devices that really hover (no sticky hover on touch). */
+  @media (hover: hover) and (pointer: fine) {
+    .hover-lift { transition: transform 200ms cubic-bezier(0.23, 1, 0.32, 1), box-shadow 200ms ease; }
+    .hover-lift:hover { transform: translateY(-3px); @apply shadow-lift; }
+    .group:hover .group-hover-zoom { transform: scale(1.04); }
   }
-  .scrollbar-none {
-    -ms-overflow-style: none;
-    scrollbar-width: none;
-  }
+  .group-hover-zoom { transition: transform 500ms cubic-bezier(0.23, 1, 0.32, 1); }
 }
 
+@media (prefers-reduced-motion: reduce) {
+  *, *::before, *::after {
+    animation-duration: 1ms !important;
+    animation-iteration-count: 1 !important;
+    transition-duration: 1ms !important;
+    scroll-behavior: auto !important;
+  }
+}

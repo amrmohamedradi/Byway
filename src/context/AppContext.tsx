@@ -1,4 +1,4 @@
-import React, { useCallback, useState, useEffect } from 'react';
+import React, { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import {
   clearToken,
   getStoredSession,
@@ -10,79 +10,99 @@ import {
 import type { AuthSession, LoginCredentials, RegisterPayload } from '../services/auth';
 import * as api from '../services/api';
 import { AppContext } from './appContextValue';
+import type { CartTotals, LoadStatus } from './appContextValue';
 import type { Category, Course, Instructor, User } from './appTypes';
 
+const EMPTY_TOTALS: CartTotals = { subtotal: 0, tax: 0, total: 0 };
+
 export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children }) => {
-  const [user, setUser] = useState<User | null>(() => {
-    return getStoredSession()?.user ?? null;
-  });
-
+  const [user, setUser] = useState<User | null>(() => getStoredSession()?.user ?? null);
   const [courses, setCourses] = useState<Course[]>([]);
-
   const [instructors, setInstructors] = useState<Instructor[]>([]);
-
   const [categories, setCategories] = useState<Category[]>([]);
+  const [catalogStatus, setCatalogStatus] = useState<LoadStatus>('loading');
+  const [cartItems, setCartItems] = useState<api.CartItem[]>([]);
+  const [cartTotals, setCartTotals] = useState<CartTotals>(EMPTY_TOTALS);
 
-  const [cart, setCart] = useState<string[]>([]);
+  // Course ids with an add/remove request in flight. Double clicks used to send two
+  // POSTs; the second one failed with "already in cart" and showed an error toast.
+  const pendingCart = useRef(new Set<string>());
+
+  const cart = useMemo(() => cartItems.map((item) => item.courseId), [cartItems]);
+
+  const applyCart = useCallback((dto: api.CartDto) => {
+    setCartItems(dto.courses);
+    setCartTotals({ subtotal: dto.subtotal, tax: dto.tax, total: dto.total });
+  }, []);
+
+  const resetCart = useCallback(() => {
+    setCartItems([]);
+    setCartTotals(EMPTY_TOTALS);
+  }, []);
 
   const refreshCart = useCallback(async () => {
-    if (!user) {
-      return;
+    applyCart(await api.getCart());
+  }, [applyCart]);
+
+  const refreshCatalog = useCallback(async () => {
+    try {
+      const [categoryData, coursePage, instructorPage] = await Promise.all([
+        api.getCategories(),
+        api.getCourses({ pageNumber: 1, pageSize: 100 }),
+        // Instructor reads are public now, so every visitor gets real names on course cards
+        // (previously only the "top 6" were loaded and the rest showed "Unknown Instructor").
+        api.getInstructors({ pageNumber: 1, pageSize: 100, silent: true })
+          .then((page) => page.items)
+          .catch(() => api.getTopInstructors().catch(() => [])),
+      ]);
+      setCategories(categoryData);
+      setCourses(coursePage.items);
+      setInstructors(instructorPage);
+      setCatalogStatus('ready');
+    } catch (error) {
+      setCatalogStatus((status) => (status === 'ready' ? status : 'error'));
+      throw error;
     }
-
-    const backendCart = await api.getCart();
-    setCart(backendCart.courses.map((item) => item.courseId));
-  }, [user]);
-
-  const refreshCatalog = async () => {
-    const [categoryData, coursePage, topInstructors] = await Promise.all([
-      api.getCategories(),
-      api.getCourses({ pageNumber: 1, pageSize: 100 }),
-      api.getTopInstructors().catch(() => []),
-    ]);
-
-    setCategories(categoryData);
-    setCourses(coursePage.items);
-
-    if (topInstructors.length > 0) {
-      setInstructors(topInstructors);
-    }
-  };
+  }, []);
 
   useEffect(() => {
     refreshCatalog().catch(() => undefined);
-  }, []);
+  }, [refreshCatalog]);
 
   useEffect(() => {
     if (user) {
       refreshCart().catch(() => undefined);
+    } else {
+      resetCart();
     }
-  }, [refreshCart, user]);
+  }, [refreshCart, resetCart, user]);
 
-  const login = async (credentials: LoginCredentials) => {
-    const session = await loginRequest(credentials);
+  // api.ts fires this when the refresh token is rejected — drop to a logged-out state.
+  useEffect(() => {
+    const onExpired = () => setUser(null);
+    window.addEventListener(api.SESSION_EXPIRED_EVENT, onExpired);
+    return () => window.removeEventListener(api.SESSION_EXPIRED_EVENT, onExpired);
+  }, []);
+
+  const startSession = (session: AuthSession) => {
     saveToken(session.token);
     saveRefreshToken(session.refreshToken);
     setUser(session.user);
+  };
+
+  const login = async (credentials: LoginCredentials) => {
+    const session = await loginRequest(credentials);
+    startSession(session);
     return session.user;
   };
 
   const registerUser = async (payload: RegisterPayload) => {
     const session = await registerRequest(payload);
-    saveToken(session.token);
-    saveRefreshToken(session.refreshToken);
-    setUser(session.user);
+    startSession(session);
     return session.user;
   };
 
-
-
-
-  const loginWithSession = (session: AuthSession) => {
-    saveToken(session.token);
-    saveRefreshToken(session.refreshToken);
-    setUser(session.user);
-  };
+  const loginWithSession = (session: AuthSession) => startSession(session);
 
   const logout = () => {
     clearToken();
@@ -90,35 +110,47 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
   };
 
   const addToCart = async (courseId: string) => {
-    if (!user) {
-
-
+    if (!user || cart.includes(courseId) || pendingCart.current.has(courseId)) {
       return;
     }
-
-    await api.addCartItem(courseId);
-
-    if (!cart.includes(courseId)) {
-      setCart([...cart, courseId]);
+    pendingCart.current.add(courseId);
+    try {
+      await api.addCartItem(courseId);
+      await refreshCart();
+    } finally {
+      pendingCart.current.delete(courseId);
     }
   };
 
   const removeFromCart = async (courseId: string) => {
-    if (user) {
-      await api.removeCartItem(courseId);
+    if (!user || pendingCart.current.has(courseId)) {
+      return;
     }
-
-    setCart(cart.filter(id => id !== courseId));
+    pendingCart.current.add(courseId);
+    try {
+      await api.removeCartItem(courseId);
+      await refreshCart();
+    } finally {
+      pendingCart.current.delete(courseId);
+    }
   };
 
-  const clearCart = () => {
-    setCart([]);
-  };
+  const clearCart = () => resetCart();
 
-  const checkout = async () => {
-    const orderId = await api.checkoutOrder();
-    setCart([]);
-    return orderId;
+  const checkoutInFlight = useRef<Promise<string> | null>(null);
+  const checkout = () => {
+    // Guard against double submit: reuse the in-flight order request.
+    if (!checkoutInFlight.current) {
+      checkoutInFlight.current = api.checkoutOrder()
+        .then((orderId) => {
+          resetCart();
+          return orderId;
+        })
+        .finally(() => {
+          checkoutInFlight.current = null;
+        });
+    }
+    return checkoutInFlight.current;
   };
 
   const toCoursePayload = (courseData: Partial<Course>): api.CoursePayload => ({
@@ -129,7 +161,7 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
     imagePath: courseData.image,
     createdAt: courseData.createdAt ?? new Date().toISOString(),
     level: courseData.levelValue ?? (
-      courseData.level === 'All Level' ? 1 :
+      courseData.level === 'All Level' || courseData.level === 'All Levels' ? 1 :
       courseData.level === 'Intermediate' ? 3 :
       courseData.level === 'Expert' || courseData.level === 'Advanced' ? 4 :
       2
@@ -166,8 +198,8 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
 
   const deleteCourse = async (id: string) => {
     await api.deleteCourse(id);
-    setCourses(courses.filter(c => c.id !== id));
-    setCart(cart.filter(cartId => cartId !== id));
+    setCourses((prev) => prev.filter((c) => c.id !== id));
+    setCartItems((prev) => prev.filter((item) => item.courseId !== id));
   };
 
   const refreshAdminInstructors = async () => {
@@ -188,7 +220,7 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
 
   const deleteInstructor = async (id: string) => {
     await api.deleteInstructor(id);
-    setInstructors(instructors.filter(i => i.id !== id));
+    setInstructors((prev) => prev.filter((i) => i.id !== id));
   };
 
   const addCategory = async (category: Omit<Category, 'id'>) => {
@@ -202,13 +234,12 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
       name: category.name ?? current?.name ?? '',
       imagePath: category.imagePath ?? current?.imagePath ?? undefined,
     });
-    setCategories(await api.getCategories());
     await refreshCatalog();
   };
 
   const deleteCategory = async (id: string) => {
     await api.deleteCategory(id);
-    setCategories(categories.filter((item) => item.id !== id));
+    setCategories((prev) => prev.filter((item) => item.id !== id));
   };
 
   return (
@@ -217,7 +248,10 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
       courses,
       instructors,
       categories,
+      catalogStatus,
       cart,
+      cartItems,
+      cartTotals,
       login,
       loginWithSession,
       registerUser,

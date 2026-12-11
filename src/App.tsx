@@ -1,11 +1,10 @@
-import React from 'react';
+import React, { Suspense, lazy } from 'react';
 import { BrowserRouter, Routes, Route, Navigate } from 'react-router-dom';
 import { AppProvider } from './context/AppContext';
 import { useApp } from './context/useApp';
 
 
 import { PublicLayout } from './components/layouts/PublicLayout';
-import { AdminLayout } from './components/layouts/AdminLayout';
 
 
 import { LandingPage } from './pages/public/LandingPage';
@@ -18,10 +17,14 @@ import { CheckoutPage } from './pages/public/CheckoutPage';
 import { PurchaseCompletePage } from './pages/public/PurchaseCompletePage';
 
 
-import { AdminDashboard } from './pages/admin/AdminDashboard';
-import { AdminInstructors } from './pages/admin/AdminInstructors';
-import { AdminCourses } from './pages/admin/AdminCourses';
-import { AdminCategories } from './pages/admin/AdminCategories';
+import { PageLoader } from './components/common/PageLoader';
+
+// Admin screens are only for admins — keep them out of the bundle every visitor downloads.
+const AdminLayout = lazy(() => import('./components/layouts/AdminLayout').then((m) => ({ default: m.AdminLayout })));
+const AdminDashboard = lazy(() => import('./pages/admin/AdminDashboard').then((m) => ({ default: m.AdminDashboard })));
+const AdminInstructors = lazy(() => import('./pages/admin/AdminInstructors').then((m) => ({ default: m.AdminInstructors })));
+const AdminCourses = lazy(() => import('./pages/admin/AdminCourses').then((m) => ({ default: m.AdminCourses })));
+const AdminCategories = lazy(() => import('./pages/admin/AdminCategories').then((m) => ({ default: m.AdminCategories })));
 
 
 import { ScrollToTop } from './components/common/ScrollToTop';
@@ -37,7 +40,7 @@ const RequireAdmin: React.FC<{ children: React.ReactNode }> = ({ children }) => 
     return <Navigate to="/" replace />;
   }
 
-  return <>{children}</>;
+  return <Suspense fallback={<PageLoader />}>{children}</Suspense>;
 };
 
 function App() {

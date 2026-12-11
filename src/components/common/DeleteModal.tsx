@@ -38,11 +38,11 @@ export const DeleteModal: React.FC<DeleteModalProps> = ({
   };
 
   return (
-    <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/50 backdrop-blur-sm p-4 animate-fade-in">
+    <div className="fixed inset-0 z-50 flex items-center justify-center bg-ink-950/40 backdrop-blur-[2px] p-4 animate-fade-in">
       <div className="bg-white rounded-2xl max-w-sm w-full p-6 shadow-2xl relative flex flex-col items-center text-center animate-zoom-in">
         <button
           onClick={onClose}
-          className="absolute top-4 right-4 text-slate-400 hover:text-slate-600 transition-colors"
+          className="absolute top-4 right-4 text-ink-400 hover:text-ink-600 transition-colors"
         >
           <X className="w-5 h-5" />
         </button>
@@ -53,16 +53,16 @@ export const DeleteModal: React.FC<DeleteModalProps> = ({
           </div>
         </div>
 
-        <p className="text-slate-600 text-lg font-medium leading-relaxed px-2 mb-8">
+        <p className="text-ink-600 text-lg font-medium leading-relaxed px-2 mb-8">
           Are you sure you want to delete this {itemType}{' '}
-          <strong className="text-slate-800 font-bold">{itemName}</strong> ?
+          <strong className="text-ink-800 font-bold">{itemName}</strong> ?
         </p>
 
         <div className="flex items-center gap-3 w-full">
           <button
             onClick={onClose}
             disabled={isDeleting}
-            className="flex-1 py-3 px-4 rounded-xl bg-slate-100 hover:bg-slate-200 text-slate-500 hover:text-slate-700 font-semibold text-sm transition-all"
+            className="flex-1 py-3 px-4 rounded-xl bg-ink-100 hover:bg-ink-200 text-ink-500 hover:text-ink-700 font-semibold text-sm transition-all"
           >
             Cancel
           </button>

@@ -1,410 +1,259 @@
-import React, { useState, useMemo, useEffect } from 'react';
+import React, { useEffect, useMemo, useState } from 'react';
 import { useSearchParams } from 'react-router-dom';
+import { ChevronLeft, ChevronRight, SearchX, SlidersHorizontal, X } from 'lucide-react';
 import { useApp } from '../../context/useApp';
 import { CourseCard } from '../../components/common/CourseCard';
+import { CourseGridSkeleton } from '../../components/common/Skeletons';
+import { EmptyState } from '../../components/common/EmptyState';
 import { StarRating } from '../../components/common/StarRating';
-import { ChevronDown, ChevronUp, Filter } from 'lucide-react';
-import { PageLoader } from '../../components/common/PageLoader';
+import { formatPrice } from '../../utils/format';
+
+const PAGE_SIZE = 9;
+
+const SORTS = [
+  { value: 'popular', label: 'Highest rated' },
+  { value: 'latest', label: 'Newest' },
+  { value: 'price-low', label: 'Price: low to high' },
+  { value: 'price-high', label: 'Price: high to low' },
+] as const;
+
+type SortValue = (typeof SORTS)[number]['value'];
 
 export const CoursesPage: React.FC = () => {
-  const { courses, categories } = useApp();
-  const [searchParams, setSearchParams] = useSearchParams();
+  const { courses, categories, catalogStatus } = useApp();
+  const [params, setParams] = useSearchParams();
 
+  const search = params.get('search')?.trim() ?? '';
+  const category = params.get('category') ?? '';
+  const sortBy = (SORTS.some((s) => s.value === params.get('sort')) ? params.get('sort') : 'popular') as SortValue;
 
-  const [sidebarOpen, setSidebarOpen] = useState(true);
-  const [ratingsExpanded, setRatingsExpanded] = useState(true);
-  const [lecturesExpanded, setLecturesExpanded] = useState(true);
-  const [priceExpanded, setPriceExpanded] = useState(true);
-  const [categoryExpanded, setCategoryExpanded] = useState(true);
+  // Price ceiling comes from the data (it was hard-coded to $980, which silently
+  // hid every course more expensive than that).
+  const priceCeiling = useMemo(() => Math.max(0, ...courses.map((c) => Math.ceil(c.cost))), [courses]);
+  const [maxPrice, setMaxPrice] = useState<number | null>(null);
+  const [minRating, setMinRating] = useState<number | null>(null);
+  const [filtersOpen, setFiltersOpen] = useState(false);
+  const [page, setPage] = useState(1);
 
+  const effectiveMaxPrice = maxPrice ?? priceCeiling;
 
-  const [selectedRating, setSelectedRating] = useState<number | null>(null);
-  const [selectedLectureRange, setSelectedLectureRange] = useState<string>('');
-  const [maxPrice, setMaxPrice] = useState<number>(980);
-  const [selectedCategories, setSelectedCategories] = useState<string[]>([]);
-
-
-  const [sortBy, setSortBy] = useState<string>('latest');
-  const [sortDropdownOpen, setSortDropdownOpen] = useState(false);
-
-
-  const [currentPage, setCurrentPage] = useState(1);
-  const itemsPerPage = 6;
-
-
-  useEffect(() => {
-    const catQuery = searchParams.get('category');
-    if (catQuery) {
-      setSelectedCategories([catQuery]);
-    } else {
-      setSelectedCategories([]);
-    }
-  }, [searchParams]);
-
-
-  useEffect(() => {
-    setCurrentPage(1);
-  }, [selectedRating, selectedCategories, maxPrice, selectedLectureRange, sortBy, searchParams]);
-
-  const categoriesList = categories.length > 0
-    ? categories.map((category) => category.name)
-    : ['Frontend', 'Backend', 'Testing', 'UI/UX Design'];
-
-  const handleCategoryChange = (cat: string) => {
-    if (selectedCategories.includes(cat)) {
-      setSelectedCategories(selectedCategories.filter(c => c !== cat));
-    } else {
-      setSelectedCategories([...selectedCategories, cat]);
-    }
+  const updateParam = (key: string, value: string | null) => {
+    const next = new URLSearchParams(params);
+    if (value) next.set(key, value);
+    else next.delete(key);
+    setParams(next, { replace: true });
   };
 
+  useEffect(() => setPage(1), [search, category, sortBy, maxPrice, minRating]);
 
-  const filteredCourses = useMemo(() => {
-    const searchVal = searchParams.get('search')?.toLowerCase() || '';
+  const filtered = useMemo(() => {
+    const q = search.toLowerCase();
+    return courses
+      .filter((c) => {
+        if (q && !c.title.toLowerCase().includes(q) && !c.category.toLowerCase().includes(q) && !c.description.toLowerCase().includes(q)) return false;
+        if (category && c.category !== category) return false;
+        if (minRating !== null && c.rate < minRating) return false;
+        if (c.cost > effectiveMaxPrice) return false;
+        return true;
+      })
+      .sort((a, b) => {
+        switch (sortBy) {
+          // Previously sorted by comparing GUID strings, i.e. random order.
+          case 'latest': return (b.createdAt ?? '').localeCompare(a.createdAt ?? '');
+          case 'price-low': return a.cost - b.cost;
+          case 'price-high': return b.cost - a.cost;
+          default: return b.rate - a.rate;
+        }
+      });
+  }, [courses, search, category, minRating, effectiveMaxPrice, sortBy]);
 
-    return courses.filter((course) => {
+  const totalPages = Math.max(1, Math.ceil(filtered.length / PAGE_SIZE));
+  const currentPage = Math.min(page, totalPages);
+  const pageItems = filtered.slice((currentPage - 1) * PAGE_SIZE, currentPage * PAGE_SIZE);
 
-      if (searchVal && !course.title.toLowerCase().includes(searchVal) && !course.category.toLowerCase().includes(searchVal)) {
-        return false;
-      }
+  const activeFilterCount = (minRating !== null ? 1 : 0) + (maxPrice !== null && maxPrice < priceCeiling ? 1 : 0);
+  const resetAll = () => {
+    setMinRating(null);
+    setMaxPrice(null);
+    setParams({}, { replace: true });
+  };
 
+  const goTo = (p: number) => {
+    setPage(p);
+    window.scrollTo({ top: 0, behavior: 'smooth' });
+  };
 
-      if (selectedRating !== null && Math.floor(course.rate) < selectedRating) {
-        return false;
-      }
+  const title = search ? `Results for “${search}”` : category || 'All courses';
 
+  const filters = (
+    <div className="space-y-8">
+      <fieldset>
+        <legend className="text-sm font-semibold text-ink-950">Rating</legend>
+        <div className="mt-3 space-y-1">
+          {[4.5, 4, 3].map((r) => (
+            <label key={r} className="flex cursor-pointer items-center gap-3 rounded-lg px-2 py-2 hover:bg-ink-50">
+              <input
+                type="radio"
+                name="rating"
+                className="h-4 w-4 accent-brand-600"
+                checked={minRating === r}
+                onChange={() => setMinRating(r)}
+              />
+              <StarRating rating={r} size={14} />
+              <span className="text-sm text-ink-600">{r} & up</span>
+            </label>
+          ))}
+          <label className="flex cursor-pointer items-center gap-3 rounded-lg px-2 py-2 hover:bg-ink-50">
+            <input type="radio" name="rating" className="h-4 w-4 accent-brand-600" checked={minRating === null} onChange={() => setMinRating(null)} />
+            <span className="text-sm text-ink-600">Any rating</span>
+          </label>
+        </div>
+      </fieldset>
 
-      if (selectedCategories.length > 0 && !selectedCategories.includes(course.category)) {
-        return false;
-      }
+      {priceCeiling > 0 && (
+        <div>
+          <label htmlFor="max-price" className="flex items-center justify-between text-sm font-semibold text-ink-950">
+            Max price <span className="font-medium text-ink-600">{formatPrice(effectiveMaxPrice)}</span>
+          </label>
+          <input
+            id="max-price"
+            type="range"
+            min={0}
+            max={priceCeiling}
+            value={effectiveMaxPrice}
+            onChange={(e) => setMaxPrice(Number(e.target.value))}
+            className="mt-4 w-full accent-brand-600"
+          />
+          <div className="mt-1 flex justify-between text-[12px] text-ink-400">
+            <span>$0</span>
+            <span>{formatPrice(priceCeiling)}</span>
+          </div>
+        </div>
+      )}
 
-
-      if (course.cost > maxPrice) {
-        return false;
-      }
-
-
-      if (selectedLectureRange) {
-        const count = course.lectures;
-        if (selectedLectureRange === '1-15' && (count < 1 || count > 15)) return false;
-        if (selectedLectureRange === '16-30' && (count < 16 || count > 30)) return false;
-        if (selectedLectureRange === '31-45' && (count < 31 || count > 45)) return false;
-        if (selectedLectureRange === '46+' && count < 46) return false;
-      }
-
-      return true;
-    }).sort((a, b) => {
-
-      if (sortBy === 'latest') return b.id.localeCompare(a.id);
-      if (sortBy === 'oldest') return a.id.localeCompare(b.id);
-      if (sortBy === 'price-high') return b.cost - a.cost;
-      if (sortBy === 'price-low') return a.cost - b.cost;
-      return 0;
-    });
-  }, [courses, searchParams, selectedRating, selectedCategories, maxPrice, selectedLectureRange, sortBy]);
-
-  const paginatedCourses = useMemo(() => {
-    const startIndex = (currentPage - 1) * itemsPerPage;
-    return filteredCourses.slice(startIndex, startIndex + itemsPerPage);
-  }, [filteredCourses, currentPage]);
-
-  const totalPages = Math.ceil(filteredCourses.length / itemsPerPage);
+      <button type="button" onClick={resetAll} className="btn btn-secondary w-full">Reset filters</button>
+    </div>
+  );
 
   return (
-    courses.length === 0 ? <PageLoader message="Loading courses..." /> :
-    <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-8 text-left font-sans">
+    <div className="page py-10 sm:py-14">
+      <header className="animate-fade-up">
+        <p className="eyebrow">Catalog</p>
+        <h1 className="mt-2 text-3xl font-extrabold sm:text-4xl">{title}</h1>
+        <p className="mt-2 text-ink-500">
+          {catalogStatus === 'loading' ? 'Loading courses…' : `${filtered.length} ${filtered.length === 1 ? 'course' : 'courses'}`}
+        </p>
+      </header>
 
-
-      <div className="mb-6">
-        <h1 className="text-3xl font-extrabold text-slate-900 tracking-tight">Design Courses</h1>
-        <p className="text-slate-400 text-sm font-semibold mt-1">All Development Courses</p>
-      </div>
-
-
-      <div className="border-b border-slate-200 pb-4 mb-6 flex items-center justify-between gap-4">
-
-        <button
-          onClick={() => setSidebarOpen(!sidebarOpen)}
-          className={`flex items-center gap-2 px-4 py-2 border rounded-md text-sm font-medium transition-colors ${
-            sidebarOpen
-              ? 'bg-slate-900 border-slate-900 text-white'
-              : 'border-slate-300 text-slate-700 bg-white hover:bg-slate-50'
-          }`}
-        >
-          <Filter className="w-4 h-4" />
-          Filter
-        </button>
-
-
-        <div className="relative">
-          <div className="flex items-center gap-2">
-            <span className="text-xs text-slate-400 font-semibold uppercase">Sort By</span>
+      {/* Category chips — horizontally scrollable on mobile */}
+      <div className="-mx-4 mt-8 overflow-x-auto px-4 scrollbar-none sm:mx-0 sm:px-0">
+        <div className="flex w-max gap-2" role="group" aria-label="Filter by category">
+          <button type="button" className={`chip ${!category ? 'chip-active' : 'hover:border-ink-300'}`} aria-pressed={!category} onClick={() => updateParam('category', null)}>
+            All
+          </button>
+          {categories.map((c) => (
             <button
-              onClick={() => setSortDropdownOpen(!sortDropdownOpen)}
-              className="flex items-center justify-between gap-6 px-4 py-2 border border-slate-300 rounded-md text-sm font-semibold text-slate-700 bg-white hover:bg-slate-50 min-w-[140px] text-left"
+              key={c.id}
+              type="button"
+              aria-pressed={category === c.name}
+              className={`chip ${category === c.name ? 'chip-active' : 'hover:border-ink-300'}`}
+              onClick={() => updateParam('category', category === c.name ? null : c.name)}
             >
-              <span className="capitalize">
-                {sortBy === 'latest' && 'The latest'}
-                {sortBy === 'oldest' && 'The oldest'}
-                {sortBy === 'price-high' && 'Highest price'}
-                {sortBy === 'price-low' && 'Lowest price'}
-              </span>
-              <ChevronDown className={`w-4 h-4 text-slate-400 transition-transform ${sortDropdownOpen ? 'rotate-180' : ''}`} />
+              {c.name}
             </button>
-          </div>
-
-
-          {sortDropdownOpen && (
-            <div className="absolute right-0 mt-1 w-44 rounded-lg bg-white border border-slate-200 shadow-lg z-20 py-1 font-medium text-slate-700 text-sm">
-              {[
-                { label: 'Highest price', value: 'price-high' },
-                { label: 'Lowest price', value: 'price-low' },
-                { label: 'The latest', value: 'latest' },
-                { label: 'The oldest', value: 'oldest' },
-              ].map((option) => (
-                <button
-                  key={option.value}
-                  onClick={() => {
-                    setSortBy(option.value);
-                    setSortDropdownOpen(false);
-                  }}
-                  className={`w-full text-left px-4 py-2 hover:bg-slate-50 transition-colors ${
-                    sortBy === option.value ? 'bg-slate-50 text-blue-600 font-semibold' : ''
-                  }`}
-                >
-                  {option.label}
-                </button>
-              ))}
-            </div>
-          )}
+          ))}
         </div>
       </div>
 
-
-      <div className="flex flex-col lg:flex-row gap-8 items-start">
-
-
-        {sidebarOpen && (
-          <aside className="w-full lg:w-64 flex-shrink-0 space-y-6 bg-white p-4 rounded-xl border border-slate-200">
-
-
-            <div className="border-b border-slate-100 pb-4">
-              <button
-                onClick={() => setRatingsExpanded(!ratingsExpanded)}
-                className="w-full flex items-center justify-between text-sm font-bold text-slate-800 uppercase tracking-wider"
-              >
-                <span>Rating</span>
-                {ratingsExpanded ? <ChevronUp className="w-4 h-4" /> : <ChevronDown className="w-4 h-4" />}
-              </button>
-
-              {ratingsExpanded && (
-                <div className="mt-3 space-y-2">
-                  {[5, 4, 3].map((stars) => (
-                    <label
-                      key={stars}
-                      className="flex items-center gap-2 cursor-pointer text-xs font-semibold text-slate-600 hover:text-slate-800"
-                    >
-                      <input
-                        type="radio"
-                        name="rating-filter"
-                        checked={selectedRating === stars}
-                        onChange={() => setSelectedRating(selectedRating === stars ? null : stars)}
-                        onClick={(e) => {
-
-                          const target = e.target as HTMLInputElement;
-                          if (selectedRating === stars) {
-                            setSelectedRating(null);
-                            target.checked = false;
-                          }
-                        }}
-                        className="rounded border-slate-300 text-blue-600 focus:ring-blue-500"
-                      />
-                      <StarRating rating={stars} size={14} />
-                      <span>{stars} Stars & Up</span>
-                    </label>
-                  ))}
-                </div>
-              )}
-            </div>
-
-
-            <div className="border-b border-slate-100 pb-4">
-              <button
-                onClick={() => setLecturesExpanded(!lecturesExpanded)}
-                className="w-full flex items-center justify-between text-sm font-bold text-slate-800 uppercase tracking-wider"
-              >
-                <span>Number of Lectures</span>
-                {lecturesExpanded ? <ChevronUp className="w-4 h-4" /> : <ChevronDown className="w-4 h-4" />}
-              </button>
-
-              {lecturesExpanded && (
-                <div className="mt-3 space-y-2.5">
-                  {[
-                    { label: '1-15', value: '1-15' },
-                    { label: '16-30', value: '16-30' },
-                    { label: '31-45', value: '31-45' },
-                    { label: 'More than 45', value: '46+' },
-                  ].map((range) => (
-                    <label
-                      key={range.value}
-                      className="flex items-center gap-2.5 cursor-pointer text-xs font-semibold text-slate-600"
-                    >
-                      <input
-                        type="radio"
-                        name="lectures-filter"
-                        checked={selectedLectureRange === range.value}
-                        onChange={() => setSelectedLectureRange(range.value)}
-                        className="text-blue-600 focus:ring-blue-500"
-                      />
-                      <span>{range.label}</span>
-                    </label>
-                  ))}
-                  {selectedLectureRange && (
-                    <button
-                      onClick={() => setSelectedLectureRange('')}
-                      className="text-[10px] text-red-500 hover:underline font-bold mt-1 block"
-                    >
-                      Clear Lecture Filter
-                    </button>
-                  )}
-                </div>
-              )}
-            </div>
-
-
-            <div className="border-b border-slate-100 pb-4">
-              <button
-                onClick={() => setPriceExpanded(!priceExpanded)}
-                className="w-full flex items-center justify-between text-sm font-bold text-slate-800 uppercase tracking-wider"
-              >
-                <span>Price</span>
-                {priceExpanded ? <ChevronUp className="w-4 h-4" /> : <ChevronDown className="w-4 h-4" />}
-              </button>
-
-              {priceExpanded && (
-                <div className="mt-4 px-2 space-y-2">
-                  <input
-                    type="range"
-                    min="0"
-                    max="980"
-                    value={maxPrice}
-                    onChange={(e) => setMaxPrice(parseInt(e.target.value))}
-                    className="w-full h-1 bg-slate-200 rounded-lg appearance-none cursor-pointer accent-blue-600"
-                  />
-                  <div className="flex justify-between text-[10px] font-bold text-slate-400">
-                    <span>$0</span>
-                    <span className="text-blue-600 text-xs">${maxPrice} max</span>
-                    <span>$980</span>
-                  </div>
-                </div>
-              )}
-            </div>
-
-
-            <div>
-              <button
-                onClick={() => setCategoryExpanded(!categoryExpanded)}
-                className="w-full flex items-center justify-between text-sm font-bold text-slate-800 uppercase tracking-wider"
-              >
-                <span>Category</span>
-                {categoryExpanded ? <ChevronUp className="w-4 h-4" /> : <ChevronDown className="w-4 h-4" />}
-              </button>
-
-              {categoryExpanded && (
-                <div className="mt-3 space-y-2.5">
-                  {categoriesList.map((cat) => (
-                    <label
-                      key={cat}
-                      className="flex items-center gap-2.5 cursor-pointer text-xs font-semibold text-slate-600"
-                    >
-                      <input
-                        type="checkbox"
-                        checked={selectedCategories.includes(cat)}
-                        onChange={() => handleCategoryChange(cat)}
-                        className="rounded border-slate-300 text-blue-600 focus:ring-blue-500"
-                      />
-                      <span>{cat}</span>
-                    </label>
-                  ))}
-                </div>
-              )}
-            </div>
-
-
-            <button
-              onClick={() => {
-                setSelectedRating(null);
-                setSelectedLectureRange('');
-                setMaxPrice(980);
-                setSelectedCategories([]);
-                setSearchParams({});
-              }}
-              className="w-full py-2 bg-slate-50 hover:bg-slate-100 border border-slate-200 rounded text-xs font-bold text-slate-500 transition-colors"
-            >
-              Reset Filters
-            </button>
-          </aside>
+      <div className="mt-6 flex items-center justify-between gap-3 border-b border-ink-200 pb-4">
+        <button type="button" className="btn btn-secondary btn-sm lg:hidden" onClick={() => setFiltersOpen(true)}>
+          <SlidersHorizontal className="h-4 w-4" aria-hidden="true" /> Filters
+          {activeFilterCount > 0 && <span className="grid h-5 min-w-5 place-items-center rounded-full bg-ink-950 px-1 text-[11px] text-white">{activeFilterCount}</span>}
+        </button>
+        {search && (
+          <button type="button" className="chip hover:border-ink-300" onClick={() => updateParam('search', null)}>
+            “{search}” <X className="h-3.5 w-3.5" aria-label="Clear search" />
+          </button>
         )}
+        <label className="ml-auto flex items-center gap-2 text-sm text-ink-500">
+          Sort by
+          <select
+            value={sortBy}
+            onChange={(e) => updateParam('sort', e.target.value === 'popular' ? null : e.target.value)}
+            className="input w-auto rounded-lg py-2 pr-9 text-sm font-medium"
+          >
+            {SORTS.map((s) => (
+              <option key={s.value} value={s.value}>{s.label}</option>
+            ))}
+          </select>
+        </label>
+      </div>
 
+      <div className="mt-8 grid gap-10 lg:grid-cols-[240px_1fr]">
+        <aside className="hidden lg:block" aria-label="Filters">
+          <div className="sticky top-24">{filters}</div>
+        </aside>
 
-        <div className="flex-1 space-y-8 w-full">
-          {paginatedCourses.length > 0 ? (
-            <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-6">
-              {paginatedCourses.map((course) => (
+        <section aria-live="polite">
+          {catalogStatus === 'loading' ? (
+            <CourseGridSkeleton count={6} className="grid grid-cols-1 gap-6 sm:grid-cols-2 xl:grid-cols-3" />
+          ) : pageItems.length > 0 ? (
+            <div className="grid grid-cols-1 gap-6 sm:grid-cols-2 xl:grid-cols-3">
+              {pageItems.map((course) => (
                 <CourseCard key={course.id} course={course} />
               ))}
             </div>
           ) : (
-            <div className="bg-slate-50 rounded-xl p-12 text-center border border-dashed border-slate-200">
-              <p className="text-slate-500 font-medium text-sm">No courses match your active filter settings.</p>
-              <button
-                onClick={() => {
-                  setSelectedRating(null);
-                  setSelectedLectureRange('');
-                  setMaxPrice(980);
-                  setSelectedCategories([]);
-                }}
-                className="mt-3 text-sm text-blue-600 font-bold hover:underline"
-              >
-                Reset Filters
-              </button>
-            </div>
+            <EmptyState
+              icon={<SearchX className="h-6 w-6" />}
+              title="No courses match"
+              description="Try a different search term or loosen your filters."
+              action={<button type="button" className="btn btn-primary" onClick={resetAll}>Clear all filters</button>}
+            />
           )}
 
           {totalPages > 1 && (
-            <div className="flex justify-center items-center gap-2 pt-6">
-              <button
-                disabled={currentPage === 1}
-                onClick={() => setCurrentPage(currentPage - 1)}
-                className="w-9 h-9 border border-slate-200 rounded flex items-center justify-center hover:bg-slate-50 text-slate-400 disabled:opacity-40 disabled:hover:bg-transparent disabled:cursor-not-allowed"
-              >
-                &lt;
+            <nav className="mt-12 flex items-center justify-center gap-1.5" aria-label="Pagination">
+              <button type="button" className="btn btn-ghost btn-icon" disabled={currentPage === 1} onClick={() => goTo(currentPage - 1)} aria-label="Previous page">
+                <ChevronLeft className="h-5 w-5" />
               </button>
-              {Array.from({ length: totalPages }, (_, i) => i + 1).map((page) => (
+              {Array.from({ length: totalPages }, (_, i) => i + 1).map((p) => (
                 <button
-                  key={page}
-                  onClick={() => setCurrentPage(page)}
-                  className={`w-9 h-9 border rounded flex items-center justify-center font-bold text-sm transition-all ${
-                    currentPage === page
-                      ? 'border-slate-900 bg-slate-900 text-white'
-                      : 'border-slate-200 text-slate-600 hover:bg-slate-50'
-                  }`}
+                  key={p}
+                  type="button"
+                  aria-current={p === currentPage ? 'page' : undefined}
+                  onClick={() => goTo(p)}
+                  className={`btn btn-icon ${p === currentPage ? 'btn-primary' : 'btn-ghost'}`}
                 >
-                  {page}
+                  {p}
                 </button>
               ))}
-              <button
-                disabled={currentPage === totalPages}
-                onClick={() => setCurrentPage(currentPage + 1)}
-                className="w-9 h-9 border border-slate-200 rounded flex items-center justify-center hover:bg-slate-50 text-slate-400 disabled:opacity-40 disabled:hover:bg-transparent disabled:cursor-not-allowed"
-              >
-                &gt;
+              <button type="button" className="btn btn-ghost btn-icon" disabled={currentPage === totalPages} onClick={() => goTo(currentPage + 1)} aria-label="Next page">
+                <ChevronRight className="h-5 w-5" />
+              </button>
+            </nav>
+          )}
+        </section>
+      </div>
+
+      {/* Mobile filter sheet */}
+      {filtersOpen && (
+        <div className="fixed inset-0 z-50 lg:hidden" role="dialog" aria-modal="true" aria-label="Filters">
+          <div className="absolute inset-0 animate-fade-in bg-ink-950/40" onClick={() => setFiltersOpen(false)} />
+          <div className="absolute inset-x-0 bottom-0 max-h-[85vh] overflow-y-auto rounded-t-3xl bg-white p-6 shadow-lift [animation:fade-up_280ms_cubic-bezier(0.32,0.72,0,1)_both]">
+            <div className="mb-6 flex items-center justify-between">
+              <h2 className="text-lg font-bold">Filters</h2>
+              <button type="button" className="btn btn-ghost btn-icon" onClick={() => setFiltersOpen(false)} aria-label="Close filters">
+                <X className="h-5 w-5" />
               </button>
             </div>
-          )}
+            {filters}
+            <button type="button" className="btn btn-primary mt-3 w-full" onClick={() => setFiltersOpen(false)}>
+              Show {filtered.length} {filtered.length === 1 ? 'course' : 'courses'}
+            </button>
+          </div>
         </div>
-      </div>
+      )}
     </div>
   );
 };
-

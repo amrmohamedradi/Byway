@@ -1,206 +1,232 @@
-import React, { useState } from 'react';
-import { Link, Outlet, useNavigate, useLocation } from 'react-router-dom';
+import React, { useEffect, useRef, useState } from 'react';
+import { Link, NavLink, Outlet, useLocation, useNavigate, useSearchParams } from 'react-router-dom';
+import { LayoutDashboard, LogOut, Search, ShoppingBag, X } from 'lucide-react';
 import { useApp } from '../../context/useApp';
-import { ShoppingCart, LogOut, Search } from 'lucide-react';
-import { FacebookIcon, GithubIcon, TwitterIcon } from '../common/SocialIcons';
 import { ConfirmDialog } from '../common/ConfirmDialog';
+import { Logo } from '../common/Logo';
+
+const SearchForm: React.FC<{ autoFocus?: boolean; onDone?: () => void }> = ({ autoFocus, onDone }) => {
+  const navigate = useNavigate();
+  const [params] = useSearchParams();
+  const [query, setQuery] = useState(params.get('search') ?? '');
+
+  return (
+    <form
+      role="search"
+      onSubmit={(e) => {
+        e.preventDefault();
+        const q = query.trim();
+        navigate(q ? `/courses?search=${encodeURIComponent(q)}` : '/courses');
+        onDone?.();
+      }}
+      className="relative w-full"
+    >
+      <Search className="pointer-events-none absolute left-3.5 top-1/2 h-[18px] w-[18px] -translate-y-1/2 text-ink-400" aria-hidden="true" />
+      <input
+        type="search"
+        aria-label="Search courses"
+        placeholder="Search for anything"
+        value={query}
+        autoFocus={autoFocus}
+        onChange={(e) => setQuery(e.target.value)}
+        className="input rounded-full bg-ink-50 py-2.5 pl-11 hover:bg-white focus:bg-white"
+      />
+    </form>
+  );
+};
+
+const AccountMenu: React.FC<{ onLogout: () => void }> = ({ onLogout }) => {
+  const { user } = useApp();
+  const [open, setOpen] = useState(false);
+  const ref = useRef<HTMLDivElement>(null);
+  const location = useLocation();
+
+  useEffect(() => setOpen(false), [location.pathname]);
+  useEffect(() => {
+    if (!open) return;
+    const onDown = (e: MouseEvent) => {
+      if (!ref.current?.contains(e.target as Node)) setOpen(false);
+    };
+    const onKey = (e: KeyboardEvent) => e.key === 'Escape' && setOpen(false);
+    document.addEventListener('mousedown', onDown);
+    document.addEventListener('keydown', onKey);
+    return () => {
+      document.removeEventListener('mousedown', onDown);
+      document.removeEventListener('keydown', onKey);
+    };
+  }, [open]);
+
+  if (!user) return null;
+
+  return (
+    <div className="relative" ref={ref}>
+      <button
+        type="button"
+        aria-haspopup="menu"
+        aria-expanded={open}
+        aria-label="Account menu"
+        onClick={() => setOpen((v) => !v)}
+        className="grid h-10 w-10 place-items-center rounded-full bg-ink-950 font-display text-sm font-bold text-white transition-transform duration-150 ease-out active:scale-95"
+      >
+        {user.name.charAt(0).toUpperCase()}
+      </button>
+      {open && (
+        <div
+          role="menu"
+          className="absolute right-0 top-[calc(100%+8px)] z-50 w-64 origin-top-right animate-pop-in rounded-2xl border border-ink-200 bg-white p-1.5 shadow-lift"
+        >
+          <div className="px-3 py-2.5">
+            <p className="text-[13px] text-ink-500">Signed in as</p>
+            <p className="truncate text-sm font-semibold text-ink-900">{user.email}</p>
+          </div>
+          <div className="my-1 h-px bg-ink-100" />
+          {user.role === 'admin' && (
+            <Link role="menuitem" to="/admin/dashboard" className="flex items-center gap-3 rounded-xl px-3 py-2.5 text-sm font-medium text-ink-700 hover:bg-ink-50">
+              <LayoutDashboard className="h-4 w-4 text-ink-400" aria-hidden="true" /> Admin dashboard
+            </Link>
+          )}
+          <button
+            role="menuitem"
+            type="button"
+            onClick={() => {
+              setOpen(false);
+              onLogout();
+            }}
+            className="flex w-full items-center gap-3 rounded-xl px-3 py-2.5 text-sm font-medium text-ink-700 hover:bg-red-50 hover:text-red-700"
+          >
+            <LogOut className="h-4 w-4 text-ink-400" aria-hidden="true" /> Log out
+          </button>
+        </div>
+      )}
+    </div>
+  );
+};
 
 export const PublicLayout: React.FC = () => {
   const { user, cart, logout } = useApp();
   const navigate = useNavigate();
   const location = useLocation();
-  const [searchQuery, setSearchQuery] = useState('');
   const [logoutDialogOpen, setLogoutDialogOpen] = useState(false);
+  const [mobileSearch, setMobileSearch] = useState(false);
 
-  const handleLogoutConfirmed = () => {
-    logout();
-    navigate('/');
-  };
-
-  const handleSearchSubmit = (e: React.FormEvent) => {
-    e.preventDefault();
-    if (searchQuery.trim()) {
-      navigate(`/courses?search=${encodeURIComponent(searchQuery)}`);
-    }
-  };
+  useEffect(() => setMobileSearch(false), [location.pathname]);
 
   return (
-    <div className="flex flex-col min-h-screen bg-white">
+    <div className="flex min-h-screen flex-col bg-white">
+      <a href="#main" className="sr-only focus:not-sr-only focus:fixed focus:left-4 focus:top-4 focus:z-[60] btn btn-primary">
+        Skip to content
+      </a>
 
-      <header className="sticky top-0 z-50 bg-white border-b border-slate-200 shadow-sm">
-        <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 h-16 flex items-center justify-between gap-4">
+      <header className="sticky top-0 z-40 border-b border-ink-200/70 bg-white/90 backdrop-blur supports-[backdrop-filter]:bg-white/75">
+        <div className="page flex h-16 items-center gap-4 lg:gap-8">
+          <Logo />
 
-
-          <Link to="/" className="flex items-center gap-2 flex-shrink-0">
-            <div className="w-8 h-8 rounded-full bg-gradient-to-tr from-green-500 to-blue-500 flex items-center justify-center">
-              <span className="text-white font-bold text-lg font-mono">B</span>
-            </div>
-            <span className="font-extrabold text-2xl tracking-tight text-slate-800 font-sans">Byway</span>
-          </Link>
-
-
-          <form onSubmit={handleSearchSubmit} className="flex-1 max-w-md relative hidden md:block">
-            <div className="absolute inset-y-0 left-0 pl-3 flex items-center pointer-events-none">
-              <Search className="h-5 w-5 text-slate-400" />
-            </div>
-            <input
-              type="text"
-              placeholder="Search courses"
-              value={searchQuery}
-              onChange={(e) => setSearchQuery(e.target.value)}
-              className="block w-full pl-10 pr-3 py-2 border border-slate-300 rounded-md leading-5 bg-white placeholder-slate-400 focus:outline-none focus:ring-1 focus:ring-blue-500 focus:border-blue-500 sm:text-sm text-slate-700"
-            />
-          </form>
-
-
-          <div className="flex items-center gap-4">
-            <Link
+          <nav className="hidden items-center gap-1 md:flex" aria-label="Primary">
+            <NavLink
               to="/courses"
-              className={`text-sm font-medium hover:text-blue-600 transition-colors ${
-                location.pathname.startsWith('/courses') ? 'text-blue-600' : 'text-slate-600'
-              }`}
+              className={({ isActive }) =>
+                `rounded-lg px-3 py-2 text-sm font-medium transition-colors ${isActive ? 'text-ink-950' : 'text-ink-500 hover:text-ink-950'}`
+              }
             >
-              Courses
-            </Link>
+              Explore courses
+            </NavLink>
+          </nav>
+
+          <div className="hidden max-w-md flex-1 md:block">
+            <SearchForm key={location.search} />
+          </div>
+
+          <div className="ml-auto flex items-center gap-1.5 sm:gap-2">
+            <button
+              type="button"
+              className="btn btn-ghost btn-icon md:hidden"
+              aria-label={mobileSearch ? 'Close search' : 'Search'}
+              onClick={() => setMobileSearch((v) => !v)}
+            >
+              {mobileSearch ? <X className="h-5 w-5" /> : <Search className="h-5 w-5" />}
+            </button>
 
             {user ? (
-
-              <div className="flex items-center gap-4">
-
-                <Link to="/cart" className="relative p-2 text-slate-600 hover:text-blue-600 transition-colors">
-                  <ShoppingCart className="h-6 w-6" />
+              <>
+                <Link to="/cart" className="btn btn-ghost btn-icon relative" aria-label={`Cart, ${cart.length} item${cart.length === 1 ? '' : 's'}`}>
+                  <ShoppingBag className="h-5 w-5" aria-hidden="true" />
                   {cart.length > 0 && (
-                    <span className="absolute -top-1 -right-1 bg-red-500 text-white text-xs font-bold rounded-full w-5 h-5 flex items-center justify-center">
+                    <span key={cart.length} className="absolute right-1 top-1 grid h-5 min-w-5 animate-pop-in place-items-center rounded-full bg-brand-600 px-1 text-[11px] font-bold text-white">
                       {cart.length}
                     </span>
                   )}
                 </Link>
-
-
-                {user.role === 'admin' && (
-                  <Link to="/admin/dashboard" className="text-xs bg-violet-100 hover:bg-violet-200 text-violet-700 font-semibold px-2.5 py-1.5 rounded transition-all">
-                    Admin Dash
-                  </Link>
-                )}
-
-
-                <button
-                  onClick={() => setLogoutDialogOpen(true)}
-                  title="Logout"
-                  className="p-2 text-slate-500 hover:text-red-600 transition-colors"
-                >
-                  <LogOut className="h-5 w-5" />
-                </button>
-
-
-                <div
-                  className="w-9 h-9 rounded-full bg-slate-800 text-white flex items-center justify-center font-bold cursor-pointer select-none"
-                  onClick={() => user.role === 'admin' ? navigate('/admin/dashboard') : navigate('/courses')}
-                >
-                  {user.name.charAt(0).toUpperCase()}
-                </div>
-              </div>
+                <AccountMenu onLogout={() => setLogoutDialogOpen(true)} />
+              </>
             ) : (
-
-              <div className="flex items-center gap-2">
-                <Link
-                  to="/login"
-                  className="px-4 py-2 border border-slate-300 rounded-md text-sm font-medium text-slate-700 hover:bg-slate-50 transition-colors"
-                >
-                  Log In
-                </Link>
-                <Link
-                  to="/signup"
-                  className="px-4 py-2 bg-slate-900 border border-transparent rounded-md text-sm font-medium text-white hover:bg-slate-800 transition-colors"
-                >
-                  Sign Up
-                </Link>
-              </div>
+              <>
+                <Link to="/login" className="btn btn-ghost btn-sm hidden sm:inline-flex">Log in</Link>
+                <Link to="/signup" className="btn btn-primary btn-sm">Sign up</Link>
+              </>
             )}
           </div>
         </div>
+
+        {mobileSearch && (
+          <div className="page animate-fade-up pb-3 md:hidden">
+            <SearchForm autoFocus onDone={() => setMobileSearch(false)} />
+          </div>
+        )}
       </header>
 
-
-      <main className="flex-1">
+      <main id="main" className="flex-1">
         <Outlet />
       </main>
 
-
-      <footer className="bg-slate-900 text-slate-300 border-t border-slate-800 py-12 px-4 sm:px-6 lg:px-8">
-        <div className="max-w-7xl mx-auto grid grid-cols-1 md:grid-cols-3 gap-8">
-
-
-          <div className="flex flex-col gap-4">
-            <Link to="/" className="flex items-center gap-2">
-              <div className="w-8 h-8 rounded-full bg-gradient-to-tr from-green-500 to-blue-500 flex items-center justify-center">
-                <span className="text-white font-bold text-lg font-mono">B</span>
-              </div>
-              <span className="font-extrabold text-2xl tracking-tight text-white font-sans">Byway</span>
-            </Link>
-            <p className="text-sm text-slate-400 leading-relaxed">
-              Empowering learners through accessible and engaging online education. Byway is a leading online learning platform dedicated to providing high-quality, flexible, and affordable educational experiences.
+      <footer className="mt-24 border-t border-ink-200 bg-ink-50">
+        <div className="page grid gap-10 py-14 md:grid-cols-[1.4fr_1fr_1fr]">
+          <div className="max-w-sm space-y-4">
+            <Logo />
+            <p className="text-[15px] leading-relaxed text-ink-500">
+              Practical, expert-led courses in development and design. Learn at your own pace and keep lifetime access.
             </p>
           </div>
-
-
           <div>
-            <h3 className="text-white font-semibold text-base mb-4">Get Help</h3>
-            <ul className="space-y-2 text-sm text-slate-400">
-              <li><Link to="/contact" className="hover:text-white transition-colors">Contact Us</Link></li>
-              <li><Link to="/articles" className="hover:text-white transition-colors">Latest Articles</Link></li>
-              <li><Link to="/faq" className="hover:text-white transition-colors">FAQ</Link></li>
+            <h2 className="text-sm font-semibold text-ink-950">Learn</h2>
+            <ul className="mt-4 space-y-3 text-[15px] text-ink-500">
+              <li><Link to="/courses" className="hover:text-ink-950">All courses</Link></li>
+              <li><Link to="/cart" className="hover:text-ink-950">Your cart</Link></li>
             </ul>
           </div>
-
-
-
-          <div className="flex flex-col gap-4">
-            <h3 className="text-white font-semibold text-base mb-1">Contact Us</h3>
-            <p className="text-sm text-slate-400">
-              <strong>Address:</strong> 123 Main Street, Anytown, CA 12345
-            </p>
-            <p className="text-sm text-slate-400">
-              <strong>Tel:</strong> +(123) 456-7890
-            </p>
-            <p className="text-sm text-slate-400">
-              <strong>Mail:</strong> bywayedu@webkul.in
-            </p>
-
-
-            <div className="flex items-center gap-3 mt-2">
-              <a href="#" className="w-8 h-8 rounded-full bg-slate-800 hover:bg-slate-700 flex items-center justify-center text-white transition-colors">
-                <FacebookIcon size={16} />
-              </a>
-              <a href="#" className="w-8 h-8 rounded-full bg-slate-800 hover:bg-slate-700 flex items-center justify-center text-white transition-colors">
-                <GithubIcon size={16} />
-              </a>
-              <a href="#" className="w-8 h-8 rounded-full bg-slate-800 hover:bg-slate-700 flex items-center justify-center text-white transition-colors">
-                <span className="font-bold text-xs">G</span>
-              </a>
-              <a href="#" className="w-8 h-8 rounded-full bg-slate-800 hover:bg-slate-700 flex items-center justify-center text-white transition-colors">
-                <TwitterIcon size={16} />
-              </a>
-              <a href="#" className="w-8 h-8 rounded-full bg-slate-800 hover:bg-slate-700 flex items-center justify-center text-white transition-colors">
-                <span className="font-bold text-xs">in</span>
-              </a>
-            </div>
+          <div>
+            <h2 className="text-sm font-semibold text-ink-950">Account</h2>
+            <ul className="mt-4 space-y-3 text-[15px] text-ink-500">
+              {user ? (
+                <li>
+                  <button type="button" onClick={() => setLogoutDialogOpen(true)} className="hover:text-ink-950">Log out</button>
+                </li>
+              ) : (
+                <>
+                  <li><Link to="/login" className="hover:text-ink-950">Log in</Link></li>
+                  <li><Link to="/signup" className="hover:text-ink-950">Create account</Link></li>
+                </>
+              )}
+            </ul>
           </div>
         </div>
+        <div className="border-t border-ink-200">
+          <p className="page py-6 text-[13px] text-ink-400">© {new Date().getFullYear()} Byway. All rights reserved.</p>
+        </div>
       </footer>
-
 
       <ConfirmDialog
         isOpen={logoutDialogOpen}
         onClose={() => setLogoutDialogOpen(false)}
-        onConfirm={handleLogoutConfirmed}
+        onConfirm={() => {
+          logout();
+          navigate('/');
+        }}
         title="Log out?"
-        message="Are you sure you want to log out of your account?"
-        confirmLabel="Log Out"
+        message="You'll need to sign in again to access your cart."
+        confirmLabel="Log out"
         cancelLabel="Stay"
-        icon={<LogOut className="w-7 h-7 text-slate-500" />}
+        icon={<LogOut className="h-7 w-7 text-ink-500" />}
       />
     </div>
   );
 };
-

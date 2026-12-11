@@ -1,45 +1,29 @@
 import React from 'react';
-import { useNavigate, useSearchParams } from 'react-router-dom';
+import { Link, useSearchParams } from 'react-router-dom';
 import { Check } from 'lucide-react';
 
 export const PurchaseCompletePage: React.FC = () => {
-  const navigate = useNavigate();
-  const [searchParams] = useSearchParams();
-  const orderId = searchParams.get('orderId');
+  const [params] = useSearchParams();
+  const orderId = params.get('orderId');
 
   return (
-    <div className="flex-1 flex flex-col items-center justify-center py-20 px-4 min-h-[calc(100vh-20rem)] bg-white font-sans text-center">
-
-
-      <div className="w-28 h-28 sm:w-36 sm:h-36 rounded-full bg-green-500 text-white flex items-center justify-center shadow-lg shadow-green-100 animate-scale-up mb-8">
-        <Check className="w-16 h-16 sm:w-20 sm:h-20 stroke-[3px]" />
+    <div className="page flex min-h-[60vh] flex-col items-center justify-center py-20 text-center">
+      <div className="grid h-20 w-20 animate-pop-in place-items-center rounded-full bg-emerald-500 text-white shadow-[0_0_0_10px_theme(colors.emerald.50)]">
+        <Check className="h-10 w-10" strokeWidth={3} aria-hidden="true" />
       </div>
-
-
-      <div className="space-y-3 mb-8">
-        <h1 className="text-3xl sm:text-4xl font-extrabold text-slate-900 tracking-tight">
-          Purchase Complete
-        </h1>
-        {orderId && (
-          <p className="text-sm font-semibold text-slate-700 bg-slate-50 border border-slate-200 rounded-lg px-4 py-2 inline-block font-mono">
-            Order ID: #{orderId}
-          </p>
-        )}
-        <p className="text-slate-500 text-base sm:text-lg font-medium leading-relaxed">
-          You will receive a confirmation email soon.
+      <h1 className="mt-8 animate-fade-up text-3xl font-extrabold [animation-delay:120ms] sm:text-4xl">You're all set!</h1>
+      <p className="mt-3 max-w-md animate-fade-up text-ink-500 [animation-delay:180ms]">
+        Your purchase is complete and the courses are now yours.
+      </p>
+      {orderId && (
+        <p className="mt-6 animate-fade-up rounded-xl border border-ink-200 bg-ink-50 px-4 py-2 font-mono text-[13px] text-ink-600 [animation-delay:220ms]">
+          Order #{orderId.slice(0, 8).toUpperCase()}
         </p>
-      </div>
-
-
-      <div>
-        <button
-          onClick={() => navigate('/')}
-          className="px-8 py-3 rounded-lg bg-slate-950 hover:bg-slate-800 text-white text-sm font-bold shadow-md shadow-slate-100 transition-colors"
-        >
-          Back to home
-        </button>
+      )}
+      <div className="mt-10 flex flex-wrap justify-center gap-3">
+        <Link to="/courses" className="btn btn-primary">Keep exploring</Link>
+        <Link to="/" className="btn btn-secondary">Back to home</Link>
       </div>
     </div>
   );
 };
-

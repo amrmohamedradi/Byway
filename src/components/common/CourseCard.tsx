@@ -2,8 +2,8 @@ import React from 'react';
 import { Link } from 'react-router-dom';
 import type { Course } from '../../context/appTypes';
 import { useApp } from '../../context/useApp';
-import { StarRating } from './StarRating';
-import { Eye, Pencil, Trash2 } from 'lucide-react';
+import { Eye, Pencil, Star, Trash2 } from 'lucide-react';
+import { formatPrice } from '../../utils/format';
 
 interface CourseCardProps {
   course: Course;
@@ -22,110 +22,81 @@ export const CourseCard: React.FC<CourseCardProps> = ({
 }) => {
   const { instructors } = useApp();
   const instructor = instructors.find((i) => i.id === course.instructorId);
-  const instructorName = instructor ? instructor.name : 'Unknown Instructor';
 
-
-  const formattedPrice = new Intl.NumberFormat('en-US', {
-    style: 'currency',
-    currency: 'USD',
-  }).format(course.cost);
-
-  const CardContent = (
-    <div className="flex flex-col h-full bg-white rounded-lg border border-slate-200 overflow-hidden shadow-sm hover:shadow-md transition-all duration-300">
-
-
-      <div className="relative aspect-[700/430] overflow-hidden bg-slate-100">
+  const content = (
+    <article className="card group flex h-full flex-col overflow-hidden hover-lift">
+      <div className="relative aspect-[16/10] overflow-hidden bg-ink-100">
         <img
           src={course.image}
-          alt={course.title}
-          className="w-full h-full object-cover hover:scale-105 transition-transform duration-500"
+          alt=""
           loading="lazy"
+          decoding="async"
+          className="h-full w-full object-cover group-hover-zoom"
         />
-        <span className="absolute top-3 left-3 bg-blue-100 text-blue-800 text-xs font-semibold px-2.5 py-1 rounded-md">
+        <span className="absolute left-3 top-3 rounded-full bg-white/95 px-2.5 py-1 text-[12px] font-semibold text-ink-800 shadow-sm">
           {course.category}
         </span>
       </div>
 
+      <div className="flex flex-1 flex-col p-5">
+        <p className="text-[12px] font-medium uppercase tracking-wider text-ink-500">{course.level}</p>
+        <h3 className="mt-1.5 line-clamp-2 font-display text-[17px] font-bold leading-snug">{course.title}</h3>
 
-      <div className="p-4 flex-1 flex flex-col justify-between">
-        <div className="space-y-2">
-
-          <h3 className="font-bold text-slate-800 text-base line-clamp-2 leading-tight">
-            {course.title}
-          </h3>
-
-
-          <p className="text-xs text-slate-500">By {instructorName}</p>
-
-
-          <div className="flex items-center gap-1.5">
-            <StarRating rating={course.rate} />
-            <span className="text-xs font-medium text-slate-400">({course.rate})</span>
+        {instructor && (
+          <div className="mt-3 flex items-center gap-2">
+            <img src={instructor.image} alt="" loading="lazy" className="h-6 w-6 rounded-full object-cover" />
+            <span className="truncate text-[13px] text-ink-600">{instructor.name}</span>
           </div>
+        )}
 
-
-          <p className="text-xs text-slate-400 font-medium">
-            {course.totalHours} Total Hours. {course.lectures} Lectures. {course.level}
-          </p>
-        </div>
-
-
-        <div className="pt-4 mt-2 border-t border-slate-100 flex items-center justify-between">
-          <span className="text-lg font-bold text-slate-900">{formattedPrice}</span>
-
-
-          {isAdmin && (
-            <div className="flex items-center gap-1.5" onClick={(e) => e.stopPropagation()}>
-              <button
-                onClick={(e) => {
-                  e.preventDefault();
-                  onView?.();
-                }}
-                title="View details"
-                className="p-1.5 rounded-full hover:bg-slate-100 text-blue-500 hover:text-blue-700 transition-colors"
-              >
-                <Eye className="w-4 h-4" />
-              </button>
-              <button
-                onClick={(e) => {
-                  e.preventDefault();
-                  onEdit?.();
-                }}
-                title="Edit Course"
-                className="p-1.5 rounded-full hover:bg-slate-100 text-violet-500 hover:text-violet-700 transition-colors"
-              >
-                <Pencil className="w-4 h-4" />
-              </button>
-              <button
-                onClick={(e) => {
-                  e.preventDefault();
-                  onDelete?.();
-                }}
-                title="Delete Course"
-                className="p-1.5 rounded-full hover:bg-red-50 text-red-500 hover:text-red-700 transition-colors"
-              >
-                <Trash2 className="w-4 h-4" />
-              </button>
-            </div>
+        <div className="mt-auto flex items-end justify-between gap-3 pt-5">
+          <span className="font-display text-xl font-extrabold text-ink-950">{formatPrice(course.cost)}</span>
+          {course.rate > 0 && (
+            <span className="inline-flex items-center gap-1 text-[13px] font-semibold text-ink-700">
+              <Star className="h-4 w-4 fill-star-400 text-star-400" aria-hidden="true" />
+              {course.rate.toFixed(1)}
+            </span>
           )}
         </div>
-      </div>
-    </div>
-  );
 
+        {isAdmin && (
+          <div className="mt-4 flex items-center gap-1 border-t border-ink-100 pt-3" onClick={(e) => e.stopPropagation()}>
+            {[
+              { label: 'View course', icon: Eye, onClick: onView, tone: 'text-ink-600 hover:bg-ink-100' },
+              { label: 'Edit course', icon: Pencil, onClick: onEdit, tone: 'text-brand-600 hover:bg-brand-50' },
+              { label: 'Delete course', icon: Trash2, onClick: onDelete, tone: 'text-red-600 hover:bg-red-50' },
+            ].map(({ label, icon: Icon, onClick, tone }) => (
+              <button
+                key={label}
+                type="button"
+                aria-label={label}
+                title={label}
+                onClick={(e) => {
+                  e.preventDefault();
+                  onClick?.();
+                }}
+                className={`grid h-9 w-9 place-items-center rounded-lg transition-[background-color,transform] duration-150 active:scale-95 ${tone}`}
+              >
+                <Icon className="h-4 w-4" aria-hidden="true" />
+              </button>
+            ))}
+          </div>
+        )}
+      </div>
+    </article>
+  );
 
   if (isAdmin) {
     return (
-      <div onClick={onView} className="cursor-pointer h-full">
-        {CardContent}
+      <div onClick={onView} className="h-full cursor-pointer">
+        {content}
       </div>
     );
   }
 
   return (
-    <Link to={`/courses/${course.id}`} className="h-full block">
-      {CardContent}
+    <Link to={`/courses/${course.id}`} className="block h-full rounded-2xl" aria-label={course.title}>
+      {content}
     </Link>
   );
 };
-

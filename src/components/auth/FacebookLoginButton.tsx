@@ -162,12 +162,12 @@ export const FacebookLoginButton: React.FC<FacebookLoginButtonProps> = ({ mode =
       onClick={handleClick}
       disabled={isLoading}
       aria-label={mode === 'signup' ? 'Sign up with Facebook' : 'Sign in with Facebook'}
-      className="w-full flex items-center justify-center gap-2 py-2.5 px-4 border border-slate-200 rounded-lg text-sm font-semibold text-slate-700 bg-white hover:bg-slate-50 shadow-sm transition-colors disabled:opacity-60 disabled:cursor-not-allowed"
+      className="btn btn-secondary w-full"
     >
       {isLoading ? (
 
         <svg
-          className="animate-spin h-4 w-4 text-slate-500"
+          className="animate-spin h-4 w-4 text-ink-500"
           xmlns="http://www.w3.org/2000/svg"
           fill="none"
           viewBox="0 0 24 24"
