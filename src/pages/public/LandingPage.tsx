@@ -7,6 +7,7 @@ import { CourseGridSkeleton } from '../../components/common/Skeletons';
 import { EmptyState } from '../../components/common/EmptyState';
 import { formatPrice } from '../../utils/format';
 import SpotlightCard from '../../components/reactbits/SpotlightCard';
+import Counter from '../../components/reactbits/Counter';
 import LogoLoop, { type LogoItem } from '../../components/reactbits/LogoLoop';
 
 const BRAND = '#2648d8';
@@ -104,7 +105,7 @@ export const LandingPage: React.FC = () => {
                   </span>
                   <div>
                     <p className="font-display text-xl font-extrabold leading-none text-ink-950">
-                      {loading ? '—' : value.toLocaleString()}
+                      {loading ? '—' : <Counter value={value} fontSize="inherit" duration={0.9} bounce={0.1} />}
                     </p>
                     <p className="mt-1 text-[13px] text-ink-600">{label}</p>
                   </div>
