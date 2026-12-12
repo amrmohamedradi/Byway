@@ -3,7 +3,7 @@ import type { Instructor } from '../../context/appTypes';
 import { useApp } from '../../context/useApp';
 import { StarRating } from '../../components/common/StarRating';
 import { DeleteModal } from '../../components/common/DeleteModal';
-import { Search, SlidersHorizontal, Plus, Eye, Pencil, Trash2, Camera, X } from 'lucide-react';
+import { Search, Plus, Eye, Pencil, Trash2, Camera, X } from 'lucide-react';
 import { useForm } from 'react-hook-form';
 import { zodResolver } from '@hookform/resolvers/zod';
 import * as z from 'zod';
@@ -153,7 +153,7 @@ export const AdminInstructors: React.FC = () => {
 
             <div className="relative max-w-xs flex-1">
               <div className="absolute inset-y-0 left-0 pl-3 flex items-center pointer-events-none">
-                <Search className="w-4 h-4 text-ink-400" />
+                <Search className="w-4 h-4 text-ink-500" />
               </div>
               <input
                 type="text"
@@ -163,11 +163,6 @@ export const AdminInstructors: React.FC = () => {
                 className="block w-full pl-9 pr-3 py-2.5 border border-ink-300 rounded-lg text-xs leading-5 bg-white placeholder-ink-400 focus:outline-none focus:ring-1 focus:ring-brand-500 focus:border-brand-500"
               />
             </div>
-
-
-            <button className="p-2.5 border border-ink-200 bg-white hover:bg-ink-50 rounded-lg text-ink-500">
-              <SlidersHorizontal className="w-4 h-4" />
-            </button>
           </div>
         </div>
 
@@ -190,7 +185,7 @@ export const AdminInstructors: React.FC = () => {
                     <td className="px-6 py-4 flex items-center gap-3">
                       <img
                         src={inst.image}
-                        alt={inst.name}
+                        alt=""
                         className="w-8 h-8 rounded-full object-cover border border-ink-200 flex-shrink-0"
                       />
                       <span className="font-bold text-ink-800">{inst.name}</span>
@@ -236,7 +231,7 @@ export const AdminInstructors: React.FC = () => {
                 ))
               ) : (
                 <tr>
-                  <td colSpan={4} className="px-6 py-8 text-center text-ink-400 font-semibold">
+                  <td colSpan={4} className="px-6 py-8 text-center text-ink-500 font-semibold">
                     No instructors found.
                   </td>
                 </tr>
@@ -251,7 +246,7 @@ export const AdminInstructors: React.FC = () => {
             <button
               disabled={currentPage === 1}
               onClick={() => setCurrentPage(currentPage - 1)}
-              className="w-8 h-8 border border-ink-200 rounded flex items-center justify-center hover:bg-ink-50 text-ink-400 disabled:opacity-40 disabled:hover:bg-transparent disabled:cursor-not-allowed"
+              className="w-8 h-8 border border-ink-200 rounded flex items-center justify-center hover:bg-ink-50 text-ink-500 disabled:opacity-40 disabled:hover:bg-transparent disabled:cursor-not-allowed"
             >
               &lt;
             </button>
@@ -271,7 +266,7 @@ export const AdminInstructors: React.FC = () => {
             <button
               disabled={currentPage === totalPages}
               onClick={() => setCurrentPage(currentPage + 1)}
-              className="w-8 h-8 border border-ink-200 rounded flex items-center justify-center hover:bg-ink-50 text-ink-400 disabled:opacity-40 disabled:hover:bg-transparent disabled:cursor-not-allowed"
+              className="w-8 h-8 border border-ink-200 rounded flex items-center justify-center hover:bg-ink-50 text-ink-500 disabled:opacity-40 disabled:hover:bg-transparent disabled:cursor-not-allowed"
             >
               &gt;
             </button>
@@ -302,7 +297,7 @@ export const AdminInstructors: React.FC = () => {
               </h3>
               <button
                 onClick={() => setActiveModal(null)}
-                className="p-1 rounded-full text-ink-400 hover:text-ink-600 hover:bg-ink-50"
+                className="p-1 rounded-full text-ink-500 hover:text-ink-600 hover:bg-ink-50"
               >
                 <X className="w-5 h-5" />
               </button>
@@ -311,7 +306,7 @@ export const AdminInstructors: React.FC = () => {
 
             <div className="flex justify-center mb-6">
               <div className="relative">
-                <div className="w-20 h-20 rounded-full bg-ink-100 border border-ink-200 flex items-center justify-center text-ink-400">
+                <div className="w-20 h-20 rounded-full bg-ink-100 border border-ink-200 flex items-center justify-center text-ink-500">
                   {selectedInst ? (
                     <img src={selectedInst.image} alt="" className="w-full h-full rounded-full object-cover" />
                   ) : (

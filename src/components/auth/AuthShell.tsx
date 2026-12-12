@@ -18,8 +18,9 @@ export const AuthShell: React.FC<{ title: string; subtitle: React.ReactNode; chi
       </div>
     </div>
 
-    <aside className="relative hidden overflow-hidden bg-ink-950 lg:flex lg:flex-col lg:justify-between lg:p-14" aria-hidden="true">
+    <aside className="relative hidden overflow-hidden bg-ink-950 lg:flex lg:flex-col lg:justify-between lg:p-14">
       <div
+        aria-hidden="true"
         className="pointer-events-none absolute inset-0 opacity-[0.12] [background-image:radial-gradient(white_1px,transparent_1px)] [background-size:22px_22px] [mask-image:linear-gradient(to_bottom_left,black,transparent_75%)]"
       />
       <Logo inverted />
@@ -49,6 +50,6 @@ export const OrDivider: React.FC<{ label: string }> = ({ label }) => (
     <div className="absolute inset-0 flex items-center" aria-hidden="true">
       <div className="w-full border-t border-ink-200" />
     </div>
-    <p className="relative mx-auto w-fit bg-white px-3 text-[13px] text-ink-400">{label}</p>
+    <p className="relative mx-auto w-fit bg-white px-3 text-[13px] text-ink-500">{label}</p>
   </div>
 );

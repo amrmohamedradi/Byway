@@ -124,7 +124,7 @@ export const CoursesPage: React.FC = () => {
             onChange={(e) => setMaxPrice(Number(e.target.value))}
             className="mt-4 w-full accent-brand-600"
           />
-          <div className="mt-1 flex justify-between text-[12px] text-ink-400">
+          <div className="mt-1 flex justify-between text-[12px] text-ink-500">
             <span>$0</span>
             <span>{formatPrice(priceCeiling)}</span>
           </div>
@@ -140,14 +140,14 @@ export const CoursesPage: React.FC = () => {
       <header className="animate-fade-up">
         <p className="eyebrow">Catalog</p>
         <h1 className="mt-2 text-3xl font-extrabold sm:text-4xl">{title}</h1>
-        <p className="mt-2 text-ink-500">
+        <p className="mt-2 text-ink-500" role="status">
           {catalogStatus === 'loading' ? 'Loading courses…' : `${filtered.length} ${filtered.length === 1 ? 'course' : 'courses'}`}
         </p>
       </header>
 
-      {/* Category chips — horizontally scrollable on mobile */}
-      <div className="-mx-4 mt-8 overflow-x-auto px-4 scrollbar-none sm:mx-0 sm:px-0">
-        <div className="flex w-max gap-2" role="group" aria-label="Filter by category">
+      {/* Category chips wrap so no label is ever clipped */}
+      <div className="mt-8">
+        <div className="flex flex-wrap gap-2" role="group" aria-label="Filter by category">
           <button type="button" className={`chip ${!category ? 'chip-active' : 'hover:border-ink-300'}`} aria-pressed={!category} onClick={() => updateParam('category', null)}>
             All
           </button>
@@ -194,7 +194,8 @@ export const CoursesPage: React.FC = () => {
           <div className="sticky top-24">{filters}</div>
         </aside>
 
-        <section aria-live="polite">
+        <section>
+          <h2 className="sr-only">Results</h2>
           {catalogStatus === 'loading' ? (
             <CourseGridSkeleton count={6} className="grid grid-cols-1 gap-6 sm:grid-cols-2 xl:grid-cols-3" />
           ) : pageItems.length > 0 ? (

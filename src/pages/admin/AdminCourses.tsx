@@ -4,7 +4,7 @@ import { useApp } from '../../context/useApp';
 import { CourseCard } from '../../components/common/CourseCard';
 import { DeleteModal } from '../../components/common/DeleteModal';
 import {
-  Plus, Search, SlidersHorizontal, ChevronDown, Upload, X, ArrowLeft, Trash2,
+  Plus, Search, ChevronDown, Upload, X, ArrowLeft, Trash2,
   Bold, Italic, Underline, Highlighter, Type, List, ListOrdered, Link2, Table, Quote
 } from 'lucide-react';
 import { useForm, useFieldArray } from 'react-hook-form';
@@ -224,7 +224,7 @@ export const AdminCourses: React.FC = () => {
                 className="flex items-center justify-between gap-6 px-4 py-2.5 border border-ink-200 bg-white hover:bg-ink-50 rounded-lg text-xs font-semibold text-ink-600"
               >
                 <span>{selectedCategoryFilterLabel}</span>
-                <ChevronDown className="w-4 h-4 text-ink-400" />
+                <ChevronDown className="w-4 h-4 text-ink-500" />
               </button>
 
               {catFilterOpen && (
@@ -248,7 +248,7 @@ export const AdminCourses: React.FC = () => {
 
             <div className="relative max-w-xs flex-1">
               <div className="absolute inset-y-0 left-0 pl-3 flex items-center pointer-events-none">
-                <Search className="w-4 h-4 text-ink-400" />
+                <Search className="w-4 h-4 text-ink-500" />
               </div>
               <input
                 type="text"
@@ -258,11 +258,6 @@ export const AdminCourses: React.FC = () => {
                 className="block w-full pl-9 pr-3 py-2.5 border border-ink-300 rounded-lg text-xs leading-5 bg-white placeholder-ink-400 focus:outline-none"
               />
             </div>
-
-
-            <button className="p-2.5 border border-ink-200 bg-white hover:bg-ink-50 rounded-lg text-ink-500">
-              <SlidersHorizontal className="w-4 h-4" />
-            </button>
           </div>
         </div>
 
@@ -281,7 +276,7 @@ export const AdminCourses: React.FC = () => {
             ))}
           </div>
         ) : (
-          <div className="text-center py-12 text-ink-400 font-semibold border border-dashed border-ink-200 rounded-xl">
+          <div className="text-center py-12 text-ink-500 font-semibold border border-dashed border-ink-200 rounded-xl">
             No courses found.
           </div>
         )}
@@ -292,7 +287,7 @@ export const AdminCourses: React.FC = () => {
             <button
               disabled={currentPage === 1}
               onClick={() => setCurrentPage(currentPage - 1)}
-              className="w-8 h-8 border border-ink-200 rounded flex items-center justify-center hover:bg-ink-50 text-ink-400 disabled:opacity-40 disabled:hover:bg-transparent disabled:cursor-not-allowed"
+              className="w-8 h-8 border border-ink-200 rounded flex items-center justify-center hover:bg-ink-50 text-ink-500 disabled:opacity-40 disabled:hover:bg-transparent disabled:cursor-not-allowed"
             >
               &lt;
             </button>
@@ -312,7 +307,7 @@ export const AdminCourses: React.FC = () => {
             <button
               disabled={currentPage === totalPages}
               onClick={() => setCurrentPage(currentPage + 1)}
-              className="w-8 h-8 border border-ink-200 rounded flex items-center justify-center hover:bg-ink-50 text-ink-400 disabled:opacity-40 disabled:hover:bg-transparent disabled:cursor-not-allowed"
+              className="w-8 h-8 border border-ink-200 rounded flex items-center justify-center hover:bg-ink-50 text-ink-500 disabled:opacity-40 disabled:hover:bg-transparent disabled:cursor-not-allowed"
             >
               &gt;
             </button>
@@ -337,7 +332,7 @@ export const AdminCourses: React.FC = () => {
 
             <button
               onClick={() => setWizardOpen(false)}
-              className="absolute top-4 right-4 p-1 rounded-full text-ink-400 hover:text-ink-600 hover:bg-ink-50"
+              className="absolute top-4 right-4 p-1 rounded-full text-ink-500 hover:text-ink-600 hover:bg-ink-50"
             >
               <X className="w-5 h-5" />
             </button>
@@ -347,7 +342,7 @@ export const AdminCourses: React.FC = () => {
               {wizardStep === 2 && wizardMode !== 'view' && (
                 <button
                   onClick={() => setWizardStep(1)}
-                  className="p-1 rounded-full text-ink-400 hover:text-ink-600 hover:bg-ink-50"
+                  className="p-1 rounded-full text-ink-500 hover:text-ink-600 hover:bg-ink-50"
                 >
                   <ArrowLeft className="w-5 h-5" />
                 </button>
@@ -358,7 +353,7 @@ export const AdminCourses: React.FC = () => {
                   {wizardMode === 'edit' && 'Update Course'}
                   {wizardMode === 'view' && 'View Course'}
                 </h3>
-                <p className="text-xs text-ink-400 font-semibold">
+                <p className="text-xs text-ink-500 font-semibold">
                   Step {wizardStep} of 2
                 </p>
               </div>
@@ -371,7 +366,7 @@ export const AdminCourses: React.FC = () => {
 
 
                 <div className="border border-dashed border-ink-300 rounded-xl p-6 flex flex-col md:flex-row gap-6 items-center bg-ink-50/50">
-                  <div className="w-full md:w-48 h-28 border border-ink-200 rounded-lg flex flex-col items-center justify-center text-ink-400 bg-white">
+                  <div className="w-full md:w-48 h-28 border border-ink-200 rounded-lg flex flex-col items-center justify-center text-ink-500 bg-white">
                     {selectedCourse ? (
                       <img src={selectedCourse.image} alt="" className="w-full h-full object-cover rounded-lg" />
                     ) : (
@@ -383,7 +378,7 @@ export const AdminCourses: React.FC = () => {
                   </div>
                   <div className="text-ink-500 space-y-1.5 text-xs text-center md:text-left flex-1">
                     <p className="font-semibold text-ink-700">Size: 700x430 pixels</p>
-                    <p className="text-ink-400">File Support: .jpg, .jpeg, png, or .gif</p>
+                    <p className="text-ink-500">File Support: .jpg, .jpeg, png, or .gif</p>
                     {wizardMode !== 'view' && (
                       <button type="button" className="inline-flex items-center gap-1.5 px-3 py-1.5 border border-brand-600 rounded-lg text-[10px] font-bold text-brand-600 hover:bg-brand-50 transition-colors">
                         <Upload className="w-3.5 h-3.5" />
@@ -503,7 +498,7 @@ export const AdminCourses: React.FC = () => {
                     <div className="space-y-1.5 flex flex-col">
                       <label className="block text-xs font-bold text-ink-700 uppercase tracking-wider">Description</label>
 
-                      <div className="flex flex-wrap items-center gap-1 p-1.5 border border-b-0 border-ink-300 rounded-t-lg bg-ink-50/50 text-ink-400">
+                      <div className="flex flex-wrap items-center gap-1 p-1.5 border border-b-0 border-ink-300 rounded-t-lg bg-ink-50/50 text-ink-500">
                         <Bold className="w-3.5 h-3.5 cursor-pointer hover:text-ink-600" />
                         <Italic className="w-3.5 h-3.5 cursor-pointer hover:text-ink-600" />
                         <Underline className="w-3.5 h-3.5 cursor-pointer hover:text-ink-600" />
@@ -532,7 +527,7 @@ export const AdminCourses: React.FC = () => {
                     <div className="space-y-1.5 flex flex-col">
                       <label className="block text-xs font-bold text-ink-700 uppercase tracking-wider">Certification</label>
 
-                      <div className="flex flex-wrap items-center gap-1 p-1.5 border border-b-0 border-ink-300 rounded-t-lg bg-ink-50/50 text-ink-400">
+                      <div className="flex flex-wrap items-center gap-1 p-1.5 border border-b-0 border-ink-300 rounded-t-lg bg-ink-50/50 text-ink-500">
                         <Bold className="w-3.5 h-3.5 cursor-pointer hover:text-ink-600" />
                         <Italic className="w-3.5 h-3.5 cursor-pointer hover:text-ink-600" />
                         <Underline className="w-3.5 h-3.5 cursor-pointer hover:text-ink-600" />
@@ -601,16 +596,16 @@ export const AdminCourses: React.FC = () => {
                     selectedCourse?.curriculum.map((section, idx) => (
                       <div key={idx} className="bg-ink-50 border border-ink-200 rounded-xl p-4 space-y-4">
                         <div>
-                          <label className="block text-xs font-bold text-ink-400 uppercase tracking-wider mb-1">Name</label>
+                          <label className="block text-xs font-bold text-ink-500 uppercase tracking-wider mb-1">Name</label>
                           <div className="p-3 bg-white border border-ink-200 rounded-lg text-ink-700 text-xs font-bold">{section.name}</div>
                         </div>
                         <div className="grid grid-cols-2 gap-4">
                           <div>
-                            <label className="block text-xs font-bold text-ink-400 uppercase tracking-wider mb-1">Lectures Number</label>
+                            <label className="block text-xs font-bold text-ink-500 uppercase tracking-wider mb-1">Lectures Number</label>
                             <div className="p-3 bg-white border border-ink-200 rounded-lg text-ink-700 text-xs font-bold">{section.lecturesCount}</div>
                           </div>
                           <div>
-                            <label className="block text-xs font-bold text-ink-400 uppercase tracking-wider mb-1">Time</label>
+                            <label className="block text-xs font-bold text-ink-500 uppercase tracking-wider mb-1">Time</label>
                             <div className="p-3 bg-white border border-ink-200 rounded-lg text-ink-700 text-xs font-bold">{section.time}</div>
                           </div>
                         </div>

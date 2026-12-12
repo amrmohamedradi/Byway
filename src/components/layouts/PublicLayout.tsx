@@ -21,7 +21,7 @@ const SearchForm: React.FC<{ autoFocus?: boolean; onDone?: () => void }> = ({ au
       }}
       className="relative w-full"
     >
-      <Search className="pointer-events-none absolute left-3.5 top-1/2 h-[18px] w-[18px] -translate-y-1/2 text-ink-400" aria-hidden="true" />
+      <Search className="pointer-events-none absolute left-3.5 top-1/2 h-[18px] w-[18px] -translate-y-1/2 text-ink-500" aria-hidden="true" />
       <input
         type="search"
         aria-label="Search courses"
@@ -82,7 +82,7 @@ const AccountMenu: React.FC<{ onLogout: () => void }> = ({ onLogout }) => {
           <div className="my-1 h-px bg-ink-100" />
           {user.role === 'admin' && (
             <Link role="menuitem" to="/admin/dashboard" className="flex items-center gap-3 rounded-xl px-3 py-2.5 text-sm font-medium text-ink-700 hover:bg-ink-50">
-              <LayoutDashboard className="h-4 w-4 text-ink-400" aria-hidden="true" /> Admin dashboard
+              <LayoutDashboard className="h-4 w-4 text-ink-500" aria-hidden="true" /> Admin dashboard
             </Link>
           )}
           <button
@@ -94,7 +94,7 @@ const AccountMenu: React.FC<{ onLogout: () => void }> = ({ onLogout }) => {
             }}
             className="flex w-full items-center gap-3 rounded-xl px-3 py-2.5 text-sm font-medium text-ink-700 hover:bg-red-50 hover:text-red-700"
           >
-            <LogOut className="h-4 w-4 text-ink-400" aria-hidden="true" /> Log out
+            <LogOut className="h-4 w-4 text-ink-500" aria-hidden="true" /> Log out
           </button>
         </div>
       )}
@@ -188,29 +188,29 @@ export const PublicLayout: React.FC = () => {
           </div>
           <div>
             <h2 className="text-sm font-semibold text-ink-950">Learn</h2>
-            <ul className="mt-4 space-y-3 text-[15px] text-ink-500">
-              <li><Link to="/courses" className="hover:text-ink-950">All courses</Link></li>
-              <li><Link to="/cart" className="hover:text-ink-950">Your cart</Link></li>
+            <ul className="mt-4 space-y-1.5 text-[15px] text-ink-500">
+              <li><Link to="/courses" className="inline-block py-1 hover:text-ink-950">All courses</Link></li>
+              <li><Link to="/cart" className="inline-block py-1 hover:text-ink-950">Your cart</Link></li>
             </ul>
           </div>
           <div>
             <h2 className="text-sm font-semibold text-ink-950">Account</h2>
-            <ul className="mt-4 space-y-3 text-[15px] text-ink-500">
+            <ul className="mt-4 space-y-1.5 text-[15px] text-ink-500">
               {user ? (
                 <li>
-                  <button type="button" onClick={() => setLogoutDialogOpen(true)} className="hover:text-ink-950">Log out</button>
+                  <button type="button" onClick={() => setLogoutDialogOpen(true)} className="inline-block py-1 hover:text-ink-950">Log out</button>
                 </li>
               ) : (
                 <>
-                  <li><Link to="/login" className="hover:text-ink-950">Log in</Link></li>
-                  <li><Link to="/signup" className="hover:text-ink-950">Create account</Link></li>
+                  <li><Link to="/login" className="inline-block py-1 hover:text-ink-950">Log in</Link></li>
+                  <li><Link to="/signup" className="inline-block py-1 hover:text-ink-950">Create account</Link></li>
                 </>
               )}
             </ul>
           </div>
         </div>
         <div className="border-t border-ink-200">
-          <p className="page py-6 text-[13px] text-ink-400">© {new Date().getFullYear()} Byway. All rights reserved.</p>
+          <p className="page py-6 text-[13px] text-ink-500">© {new Date().getFullYear()} Byway. All rights reserved.</p>
         </div>
       </footer>
 

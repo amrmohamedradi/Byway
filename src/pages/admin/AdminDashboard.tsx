@@ -43,7 +43,7 @@ export const AdminDashboard: React.FC = () => {
             >
               <div className="space-y-1">
                 <span className="text-4xl font-extrabold text-ink-800 tracking-tight">{card.value}</span>
-                <p className="text-sm font-semibold text-ink-400">{card.label}</p>
+                <p className="text-sm font-semibold text-ink-500">{card.label}</p>
               </div>
               <div className={`w-12 h-12 rounded-xl flex items-center justify-center ${card.bg}`}>
                 <IconComp className="w-6 h-6" />
@@ -58,7 +58,7 @@ export const AdminDashboard: React.FC = () => {
           <div className="flex items-center justify-between mb-6">
             <div>
               <h2 className="text-lg font-bold text-ink-800">Monthly Sales</h2>
-              <p className="mt-1 text-xs font-semibold text-ink-400">Paid orders since the 1st of this month</p>
+              <p className="mt-1 text-xs font-semibold text-ink-500">Paid orders since the 1st of this month</p>
             </div>
             <div className="flex h-12 w-12 items-center justify-center rounded-xl bg-emerald-50 text-emerald-600">
               <Wallet className="h-6 w-6" />
@@ -74,7 +74,7 @@ export const AdminDashboard: React.FC = () => {
         <div className="lg:col-span-7 bg-white border border-ink-200 rounded-2xl p-6 shadow-sm">
           <div className="w-full text-left">
             <h2 className="text-lg font-bold text-ink-800">Content Distribution</h2>
-            <p className="mt-1 text-xs font-semibold text-ink-400">Share of catalog items by type</p>
+            <p className="mt-1 text-xs font-semibold text-ink-500">Share of catalog items by type</p>
           </div>
 
           <div className="mt-6 space-y-5">

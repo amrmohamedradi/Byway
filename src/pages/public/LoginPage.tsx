@@ -51,7 +51,7 @@ export const LoginPage: React.FC = () => {
           <label htmlFor="email" className="field-label">Email</label>
           <input id="email" type="email" autoComplete="email" aria-invalid={Boolean(errors.email)} aria-describedby={errors.email ? 'email-error' : undefined}
             className={`input ${errors.email ? 'input-error' : ''}`} {...register('email')} />
-          {errors.email && <p id="email-error" className="field-error">{errors.email.message}</p>}
+          {errors.email && <p id="email-error" className="field-error" role="alert">{errors.email.message}</p>}
         </div>
 
         <div>
@@ -61,11 +61,11 @@ export const LoginPage: React.FC = () => {
               aria-describedby={errors.password ? 'password-error' : undefined}
               className={`input pr-12 ${errors.password ? 'input-error' : ''}`} {...register('password')} />
             <button type="button" onClick={() => setShowPassword((v) => !v)} aria-label={showPassword ? 'Hide password' : 'Show password'}
-              className="absolute right-1.5 top-1/2 grid h-9 w-9 -translate-y-1/2 place-items-center rounded-lg text-ink-400 hover:bg-ink-100 hover:text-ink-700">
+              className="absolute right-1.5 top-1/2 grid h-9 w-9 -translate-y-1/2 place-items-center rounded-lg text-ink-500 hover:bg-ink-100 hover:text-ink-700">
               {showPassword ? <EyeOff className="h-4 w-4" /> : <Eye className="h-4 w-4" />}
             </button>
           </div>
-          {errors.password && <p id="password-error" className="field-error">{errors.password.message}</p>}
+          {errors.password && <p id="password-error" className="field-error" role="alert">{errors.password.message}</p>}
         </div>
 
         <button type="submit" disabled={isSubmitting} className="btn btn-primary btn-lg w-full">

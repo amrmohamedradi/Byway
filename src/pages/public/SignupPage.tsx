@@ -55,7 +55,7 @@ export const SignupPage: React.FC = () => {
       <label htmlFor={id} className="field-label">{label}</label>
       <input id={id} type={type} autoComplete={autoComplete} aria-invalid={Boolean(errors[id])} aria-describedby={errors[id] ? `${id}-error` : undefined}
         className={`input ${errors[id] ? 'input-error' : ''}`} {...register(id)} />
-      {errors[id] && <p id={`${id}-error`} className="field-error">{errors[id]?.message}</p>}
+      {errors[id] && <p id={`${id}-error`} className="field-error" role="alert">{errors[id]?.message}</p>}
     </div>
   );
 
@@ -79,7 +79,7 @@ export const SignupPage: React.FC = () => {
             <input id="password" type={showPassword ? 'text' : 'password'} autoComplete="new-password" aria-invalid={Boolean(errors.password)}
               aria-describedby="password-rules" className={`input pr-12 ${errors.password ? 'input-error' : ''}`} {...register('password')} />
             <button type="button" onClick={() => setShowPassword((v) => !v)} aria-label={showPassword ? 'Hide password' : 'Show password'}
-              className="absolute right-1.5 top-1/2 grid h-9 w-9 -translate-y-1/2 place-items-center rounded-lg text-ink-400 hover:bg-ink-100 hover:text-ink-700">
+              className="absolute right-1.5 top-1/2 grid h-9 w-9 -translate-y-1/2 place-items-center rounded-lg text-ink-500 hover:bg-ink-100 hover:text-ink-700">
               {showPassword ? <EyeOff className="h-4 w-4" /> : <Eye className="h-4 w-4" />}
             </button>
           </div>

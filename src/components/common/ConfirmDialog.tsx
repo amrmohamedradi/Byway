@@ -72,7 +72,7 @@ export const ConfirmDialog: React.FC<ConfirmDialogProps> = ({
       >
         <button
           onClick={onClose}
-          className="absolute top-4 right-4 text-ink-400 hover:text-ink-600 transition-colors"
+          className="absolute top-4 right-4 text-ink-500 hover:text-ink-600 transition-colors"
           aria-label="Close dialog"
         >
           <X className="w-5 h-5" />

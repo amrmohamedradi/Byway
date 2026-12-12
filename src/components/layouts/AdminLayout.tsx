@@ -27,7 +27,7 @@ export const AdminLayout: React.FC = () => {
     <div className="flex h-full flex-col">
       <div className="flex h-16 items-center px-5">
         <Logo to="/admin/dashboard" />
-        <span className="ml-2 rounded-md bg-ink-100 px-1.5 py-0.5 text-[11px] font-semibold uppercase tracking-wide text-ink-500">Admin</span>
+        <span className="ml-2 rounded-md bg-ink-100 px-1.5 py-0.5 text-[11px] font-semibold uppercase tracking-wide text-ink-600">Admin</span>
       </div>
       <nav className="flex-1 space-y-1 p-3" aria-label="Admin">
         {navItems.map(({ name, path, icon: Icon }) => (
@@ -89,7 +89,7 @@ export const AdminLayout: React.FC = () => {
             </span>
           </div>
         </header>
-        <main className="flex-1 overflow-y-auto p-4 sm:p-8">
+        <main id="main" tabIndex={0} className="flex-1 overflow-y-auto p-4 sm:p-8">
           <Outlet />
         </main>
       </div>

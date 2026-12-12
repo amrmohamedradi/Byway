@@ -55,7 +55,7 @@
   .field-label { @apply mb-1.5 block text-sm font-medium text-ink-800; }
   .input {
     @apply block w-full rounded-xl border border-ink-200 bg-white px-4 py-3 text-[15px] text-ink-900
-      placeholder:text-ink-400 transition-[border-color,box-shadow] duration-150 ease-out
+      placeholder:text-ink-500 transition-[border-color,box-shadow] duration-150 ease-out
       hover:border-ink-300 focus:border-brand-500 focus:shadow-focus focus:outline-none;
   }
   .input-error { @apply border-red-400 focus:border-red-500 focus:shadow-[0_0_0_4px_rgba(239,68,68,.15)]; }

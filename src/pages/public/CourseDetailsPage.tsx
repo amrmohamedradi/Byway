@@ -141,9 +141,9 @@ export const CourseDetailsPage: React.FC = () => {
         <div className="page grid gap-10 py-10 lg:grid-cols-[1fr_380px] lg:py-14">
           <div className="animate-fade-up">
             <nav aria-label="Breadcrumb" className="flex items-center gap-1.5 text-[13px] text-ink-500">
-              <Link to="/courses" className="hover:text-ink-950">Courses</Link>
+              <Link to="/courses" className="py-1 hover:text-ink-950">Courses</Link>
               <ChevronRight className="h-3.5 w-3.5" aria-hidden="true" />
-              <Link to={`/courses?category=${encodeURIComponent(course.category)}`} className="hover:text-ink-950">{course.category}</Link>
+              <Link to={`/courses?category=${encodeURIComponent(course.category)}`} className="py-1 hover:text-ink-950">{course.category}</Link>
             </nav>
             <h1 className="mt-4 text-3xl font-extrabold leading-tight sm:text-[42px]">{course.title}</h1>
             <p className="mt-4 max-w-2xl text-lg leading-relaxed text-ink-600 line-clamp-3">{course.description}</p>
