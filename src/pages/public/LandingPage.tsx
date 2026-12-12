@@ -1,4 +1,4 @@
-import React, { useMemo } from 'react';
+import React, { Suspense, lazy, useMemo } from 'react';
 import { Link } from 'react-router-dom';
 import { ArrowRight, BookOpen, Compass, Layers, Star, Users } from 'lucide-react';
 import { useApp } from '../../context/useApp';
@@ -6,6 +6,13 @@ import { CourseCard } from '../../components/common/CourseCard';
 import { CourseGridSkeleton } from '../../components/common/Skeletons';
 import { EmptyState } from '../../components/common/EmptyState';
 import { formatPrice } from '../../utils/format';
+import SpotlightCard from '../../components/reactbits/SpotlightCard';
+import Counter from '../../components/reactbits/Counter';
+import LogoLoop, { type LogoItem } from '../../components/reactbits/LogoLoop';
+
+const BRAND = '#2648d8';
+// WebGL background below the fold: loaded on demand so it stays out of the main bundle.
+const DotGrid = lazy(() => import('../../components/reactbits/DotGrid'));
 
 const SectionHeader: React.FC<{ eyebrow: string; title: string; action?: React.ReactNode }> = ({ eyebrow, title, action }) => (
   <div className="mb-8 flex flex-wrap items-end justify-between gap-4">
@@ -42,6 +49,15 @@ export const LandingPage: React.FC = () => {
     courses.forEach((c) => counts.set(c.instructorId, (counts.get(c.instructorId) ?? 0) + 1));
     return counts;
   }, [courses]);
+
+  const tickerItems = useMemo<LogoItem[]>(
+    () =>
+      [...courses]
+        .sort((a, b) => b.rate - a.rate)
+        .slice(0, 14)
+        .map((c) => ({ node: c.title, href: `/courses/${c.id}`, title: c.title })),
+    [courses],
+  );
 
   const topInstructors = useMemo(
     () => [...instructors].sort((a, b) => (instructorCourseCounts.get(b.id) ?? 0) - (instructorCourseCounts.get(a.id) ?? 0)).slice(0, 4),
@@ -89,7 +105,7 @@ export const LandingPage: React.FC = () => {
                   </span>
                   <div>
                     <p className="font-display text-xl font-extrabold leading-none text-ink-950">
-                      {loading ? '—' : value.toLocaleString()}
+                      {loading ? '—' : <Counter value={value} fontSize="inherit" duration={0.9} bounce={0.1} />}
                     </p>
                     <p className="mt-1 text-[13px] text-ink-600">{label}</p>
                   </div>
@@ -132,6 +148,36 @@ export const LandingPage: React.FC = () => {
         </div>
       </section>
 
+      {/* ── Popular courses ticker (real titles, each links to its course) ── */}
+      {tickerItems.length > 0 && (
+        <div className="border-b border-ink-200/70 bg-white py-5">
+          <LogoLoop
+            logos={tickerItems}
+            speed={40}
+            gap={12}
+            logoHeight={40}
+            pauseOnHover
+            fadeOut
+            fadeOutColor="#ffffff"
+            ariaLabel="Popular courses"
+            renderItem={(item, key) =>
+              'node' in item ? (
+                <Link
+                  key={key}
+                  to={item.href ?? '/courses'}
+                  // The loop renders duplicate copies; keep them out of the tab order
+                  // (every course here is also linked from the sections below).
+                  tabIndex={-1}
+                  className="inline-flex items-center gap-2 whitespace-nowrap rounded-full border border-ink-200 bg-white px-4 py-2 text-sm font-medium text-ink-700 transition-colors duration-150 hover:border-brand-300 hover:text-brand-700"
+                >
+                  {item.node}
+                </Link>
+              ) : null
+            }
+          />
+        </div>
+      )}
+
       {catalogStatus === 'error' && (
         <div className="page">
           <EmptyState
@@ -153,10 +199,18 @@ export const LandingPage: React.FC = () => {
               : categories.slice(0, 6).map((cat) => {
                   const count = categoryCounts.get(cat.id) ?? 0;
                   return (
-                    <Link
+                    <SpotlightCard
                       key={cat.id}
+                      theme="light"
+                      spotlightColor={BRAND}
+                      intensity={0.9}
+                      borderGlow={1}
+                      spotlightSize={200}
+                      className="group rounded-2xl p-4 hover-lift"
+                    >
+                    <Link
                       to={`/courses?category=${encodeURIComponent(cat.name)}`}
-                      className="card group flex flex-col gap-4 p-4 hover-lift"
+                      className="flex flex-col gap-4 outline-none after:absolute after:inset-0 after:z-[2] after:rounded-2xl focus-visible:after:ring-2 focus-visible:after:ring-brand-500"
                     >
                       <span className="grid h-11 w-11 place-items-center overflow-hidden rounded-xl bg-ink-100 text-ink-600">
                         {cat.imagePath ? (
@@ -172,6 +226,7 @@ export const LandingPage: React.FC = () => {
                         </span>
                       </span>
                     </Link>
+                    </SpotlightCard>
                   );
                 })}
           </div>
@@ -210,14 +265,14 @@ export const LandingPage: React.FC = () => {
             {topInstructors.map((instructor) => {
               const count = instructorCourseCounts.get(instructor.id) ?? 0;
               return (
-                <div key={instructor.id} className="card p-5">
+                <SpotlightCard key={instructor.id} theme="light" spotlightColor={BRAND} intensity={0.8} borderGlow={1} className="rounded-2xl p-5">
                   <img src={instructor.image} alt="" loading="lazy" className="h-16 w-16 rounded-2xl object-cover" />
                   <h3 className="mt-4 font-bold">{instructor.name}</h3>
                   <p className="text-[13px] text-ink-500">{instructor.jobTitle}</p>
                   <p className="mt-4 border-t border-ink-100 pt-3 text-[13px] font-medium text-ink-600">
                     {count} {count === 1 ? 'course' : 'courses'}
                   </p>
-                </div>
+                </SpotlightCard>
               );
             })}
           </div>
@@ -227,10 +282,11 @@ export const LandingPage: React.FC = () => {
       {/* ── CTA ────────────────────────────────────────────── */}
       <section className="page pt-24">
         <div className="relative overflow-hidden rounded-[28px] bg-ink-950 px-6 py-14 text-center sm:px-12">
-          <div
-            className="pointer-events-none absolute inset-0 opacity-[0.15] [background-image:radial-gradient(white_1px,transparent_1px)] [background-size:22px_22px] [mask-image:radial-gradient(ellipse_at_center,black,transparent_70%)]"
-            aria-hidden="true"
-          />
+          <div className="absolute inset-0 [mask-image:radial-gradient(ellipse_at_center,black,transparent_75%)]" aria-hidden="true">
+            <Suspense fallback={null}>
+              <DotGrid dotSize={3} gap={20} baseColor="#3a4663" activeColor="#8eadff" proximity={140} glow={0.6} clickShock={false} />
+            </Suspense>
+          </div>
           <h2 className="relative mx-auto max-w-2xl text-3xl font-extrabold text-white sm:text-4xl">
             Your next skill is one course away.
           </h2>

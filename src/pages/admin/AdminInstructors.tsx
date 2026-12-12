@@ -58,7 +58,7 @@ export const AdminInstructors: React.FC = () => {
     handleSubmit,
     reset,
     formState: { errors }
-  } = useForm<InstructorFormValues>({
+  } = useForm<z.input<typeof instructorSchema>, unknown, InstructorFormValues>({
     resolver: zodResolver(instructorSchema),
   });
 

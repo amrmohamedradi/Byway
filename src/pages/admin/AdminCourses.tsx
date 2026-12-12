@@ -84,7 +84,7 @@ export const AdminCourses: React.FC = () => {
     trigger,
     reset,
     formState: { errors }
-  } = useForm<CourseFormValues>({
+  } = useForm<z.input<typeof courseSchema>, unknown, CourseFormValues>({
     resolver: zodResolver(courseSchema),
     defaultValues: {
       curriculum: [{ name: '', lecturesCount: 5, time: '1 hour' }]
